@@ -1,0 +1,91 @@
+import { test, expect, devices } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+
+test("desktop hero, live movie and TV search, discovery pagination and missing pages", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dune: Part Two", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trending movies" })).toBeVisible();
+  await page.getByRole("button", { name: "Next featured title" }).click();
+  await expect(page.getByRole("heading", { name: "Interstellar", level: 1 })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const query = page.getByRole("searchbox", { name: "Search by title" });
+  await expect(query).toBeFocused();
+  await query.fill("Interstellar");
+  await expect(page.getByRole("link", { name: /Interstellar.*Movie/ }).first()).toBeVisible();
+  await query.press("Enter");
+  await expect(page).toHaveURL(/\/title\/movie\/157336/);
+  await expect(page.getByRole("heading", { name: "Cast" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await query.fill("Severance");
+  await page.getByRole("link", { name: /Severance.*TV series/ }).first().click();
+  await expect(page).toHaveURL(/\/title\/tv\/105248/);
+  await expect(page.getByRole("heading", { name: "Episodes", exact: true })).toBeVisible();
+  await page.goto("/discover?mode=anime&type=tv");
+  await expect(page.getByRole("link", { name: "Anime", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Next", exact: true }).click();
+  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  await page.goto("/title/movie/2147483647");
+  await expect(page.getByRole("heading", { name: "Title or page unavailable" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("all requested widths fit and touch navigation opens search", async ({ browser }) => {
+  const mobile = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await mobile.newPage();
+  await page.goto("/");
+  for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.document, "overflow at " + width).toBeLessThanOrEqual(dimensions.viewport);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Search", exact: true }).tap();
+  await expect(page.getByRole("dialog", { name: "Search titles" })).toBeVisible();
+  await page.getByRole("button", { name: "Close search" }).tap();
+  await page.getByRole("button", { name: "Open menu" }).tap();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await page.getByRole("button", { name: "Close menu" }).tap();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+  await mobile.close();
+});
+
+test("search failure and no results are recoverable", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/api/search?q=unavailable", route => route.fulfill({ status: 503, json: { error: "Search is temporarily unavailable. Try again shortly." } }));
+  await page.getByRole("button", { name: "Search movies and TV" }).click();
+  const query = page.getByRole("searchbox", { name: "Search by title" });
+  await query.fill("unavailable");
+  await expect(page.getByText(/Search is temporarily unavailable/)).toBeVisible();
+  await query.fill("zzzzzxzzyxyzzxx");
+  await expect(page.getByText(/No titles match/)).toBeVisible();
+  await query.fill("Dune");
+  await expect(page.getByRole("link", { name: /Dune.*Movie/ }).first()).toBeVisible();
+});
+
+test("captures representative desktop and mobile screens", async ({ page }) => {
+  test.setTimeout(150_000);
+  test.skip(!process.env.CINEVAULT_CAPTURE, "Opt in to writing deliverable screenshots.");
+  await mkdir("docs/qa", { recursive: true });
+  for (const [suffix, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [name, path] of [["home", "/"], ["discover", "/discover"], ["movie", "/title/movie/693134"], ["series", "/title/tv/105248"], ["account", "/account"]]) {
+      await page.goto(path);
+      await page.locator("main h1").first().waitFor();
+      await page.locator("main img").evaluateAll(async images => {
+        const visible = images.filter(img => {
+          const rect = img.getBoundingClientRect();
+          return rect.top < innerHeight && rect.left < innerWidth && rect.right > 0;
+        }) as HTMLImageElement[];
+        await Promise.race([
+          Promise.all(visible.map(img => img.decode().catch(() => {}))),
+          new Promise(resolve => setTimeout(resolve, 7000)),
+        ]);
+      });
+      await page.screenshot({ path: "docs/qa/" + name + "-" + suffix + ".png", animations: "disabled", timeout: 25_000 });
+    }
+  }
+});
