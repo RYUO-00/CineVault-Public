@@ -25,7 +25,7 @@ Other local redesign samples ranged from 0.500 s to 13.192 s LCP. CLS remained b
 ## Coverage
 
 - The production build, TypeScript and lint passed. All 11 unit tests passed, including import parser and title classification coverage.
-- All four authenticated Playwright scenarios passed against the local production build using two dedicated QA accounts. They covered sign-in and session persistence, independent watchlist and watched status, classification override, account-scoped search, episode progress, rating and diary, collection creation and adding titles, duplicate import detection, exports and preference persistence.
+- Four authenticated Playwright scenarios passed against the local production build. They covered sign-in and session persistence, independent watchlist and watched status, classification override, account-scoped search, episode progress, rating and diary, collection creation and adding titles, duplicate import detection, exports and preference persistence. A post-test check identified the first login as the personal account. The approved fixture cleanup preserved all 258 originals and unrelated activity. The tests now verify that both accounts are distinct and empty before writing fixtures.
 - Supabase rollback-only fixtures additionally covered atomic bulk collection edits, releasing season zero episodes, excluding unaired episodes and preventing cross-account reads and writes.
 - The protected hosted preview served the new homepage, the anime film catalog and live search. Anonymous library access redirected to sign-in. The production URL continued to show the original homepage.
 - New mailbox-based signup verification and recovery were outside the confirmed-account browser run.

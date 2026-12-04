@@ -12,6 +12,30 @@ async function signIn(page: Page, number = 0) {
   await expect(page.getByRole("heading", { name: "My library", level: 1 })).toBeVisible();
 }
 
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(180_000);
+  if (accounts[0].email!.trim().toLowerCase() === accounts[1].email!.trim().toLowerCase()) {
+    throw new Error("Supply two distinct accounts for authenticated tests.");
+  }
+  for (const number of accounts.keys()) {
+    const context = await browser.newContext({ baseURL: process.env.CINEVAULT_TEST_URL || "http://127.0.0.1:3000" });
+    try {
+      const page = await context.newPage();
+      await signIn(page, number);
+      const exportResponse = await page.request.get("/api/export?format=json");
+      if (!exportResponse.ok()) throw new Error("Could not verify that the QA account is empty.");
+      const backup = await exportResponse.json();
+      if (!Array.isArray(backup.library) || !Array.isArray(backup.diary) || backup.library.length || backup.diary.length) {
+        throw new Error("Authenticated tests require dedicated QA accounts with an empty library and diary.");
+      }
+      await page.goto("/collections");
+      await expect(page.getByRole("heading", { name: "No collections yet" }), "Authenticated tests require QA accounts with no collections.").toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test("persists watchlist, rating, diary, and episodes; exports data; isolates a second account", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page);
@@ -48,7 +72,7 @@ test("persists watchlist, rating, diary, and episodes; exports data; isolates a 
   await expect(page.getByText("Episode progress saved.", { exact: true })).toBeVisible();
   await page.goto("/stats");
   await expect(page.getByRole("heading", { name: "Viewing statistics" })).toBeVisible();
-  await expect(page.getByText("Movies watched", { exact: true }).locator("..")).toContainText("1");
+  await expect(page.getByText("Movies watched", { exact: true }).locator("..").locator("strong")).toHaveText("1");
   await expect(page.getByText("Episodes tracked", { exact: true }).locator("..").locator("strong")).toHaveText(String(releasedEpisodes));
   const exportResponse = await page.request.get("/api/export?format=json");
   expect(exportResponse.ok()).toBe(true);

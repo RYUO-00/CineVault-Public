@@ -59,7 +59,7 @@
 
 ### Verification and review gaps
 
-- The local production build, TypeScript, lint and 11 unit tests passed. Four authenticated Playwright scenarios passed with two dedicated QA accounts. The Vercel preview build and protected route smoke checks passed.
+- The local production build, TypeScript, lint and 11 unit tests passed. Four authenticated Playwright scenarios exercised the private flows. A post-test check found that the first supplied login belonged to the personal account. The approved fixture cleanup restored the original library fingerprint and the Poster grid preference. The suite now checks both accounts are distinct and empty before any fixture writes. The Vercel preview build and protected route smoke checks passed.
 - The public browser audit and seven viewport checks are documented with the before-and-after screenshots in [CineVault 2.0 browser verification](docs/qa/v2/README.md). Chrome timing varied under host load, and this run did not establish the requested LCP target or measure field INP.
 - Confirmed-account tests covered login and persistence. A new signup confirmation and password reset through the inbox were not verified.
 - Regional release calendars remain dependent on available TMDB dates. Older saved rows can have unknown runtime. Upcoming episode lookup checks up to 16 tracked or saved series per view.
