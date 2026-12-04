@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reconnect to return to your CineVault library.">
+  <meta name="theme-color" content="#101318">
+  <title>Offline • CineVault</title>
+  <style>
+    /* Hallmark v2.0.0 | custom | CineVault offline fallback */
+    /* Critique: keep the recovery link visible and readable on narrow displays. */
+    :root { --page: #101318; --ink: #f1f2f4; --muted: #b6bdc8; --link: #88e0d2; --font: system-ui, sans-serif; color-scheme: dark; }
+    html, body { overflow-x: clip; }
+    body { background: var(--page); color: var(--ink); font: 1rem var(--font); margin: 16vh auto; padding: 24px; max-width: 30rem; }
+    p { line-height: 1.6; color: var(--muted); }
+    a { color: var(--link); display: inline-flex; min-height: 44px; align-items: center; }
+    a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+    a:active { opacity: .8; }
+  </style>
+</head>
+<body>
+  <main><h1>You’re offline</h1><p>Reconnect to browse movies and series or make changes to your library.</p><a href="/">Try again</a></main>
+</body>
+</html>
