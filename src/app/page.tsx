@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowUpRight, Bookmark, Compass, Film } from "lucide-react";
 import { Featured } from "@/components/featured";
 import { Shelf } from "@/components/shelf";
@@ -10,6 +11,21 @@ import { identity } from "@/lib/supabase";
 import type { LibraryEntry } from "@/lib/private";
 
 export default async function Home() {
+  const { db, userId } = await identity();
+  const { data: saved } = db && userId ? await db.from("library").select("media_type,tmdb_id").eq("user_id", userId)
+    .eq("status", "watchlist").in("tmdb_id", featured.map(title => title.id)) : { data: [] };
+  return <div className="home-layout">
+    <Featured items={featured} signedIn={!!userId} saved={(saved || []).map(item => mediaKey({ type: item.media_type, id: item.tmdb_id }))} />
+    <Suspense fallback={<section className="shelf" aria-label="Loading discovery shelves">
+      <div className="section-heading"><h2>Discover movies and series</h2></div>
+      <div className="poster-shelf">{Array.from({ length: 6 }, (_, index) => <div className="loading-poster" key={index} />)}</div>
+    </section>}>
+      <HomeShelves />
+    </Suspense>
+  </div>;
+}
+
+async function HomeShelves() {
   const { db, userId } = await identity();
   const live = liveCatalog();
   const [movie, tv, personal, recent, collections] = await Promise.all([
@@ -41,8 +57,7 @@ export default async function Home() {
   const recommended = base && live ? await getDetail(base.type, base.id).then(detail => detail?.recommendations || []).catch(() => []) : [];
   const movieShelf = movie?.items?.slice(0, 12) || curated.filter(item => item.type === "movie");
   const tvShelf = tv?.items?.slice(0, 12) || curated.filter(item => item.type === "tv");
-  return <div className="home-layout">
-    <Featured items={featured} signedIn={!!userId} saved={library.filter(item => item.status === "watchlist").map(item => mediaKey(item.media))} />
+  return <>
     {continuing.length > 0 && <Shelf title="Continue tracking" href="/library?type=tv">{continuing.map(({ media }) => <Poster key={mediaKey(media)} title={media} />)}</Shelf>}
     {viewed.length > 0 && <Shelf title="Recently watched" href="/diary">{viewed.map(title => <Poster key={mediaKey(title)} title={title} />)}</Shelf>}
     <Shelf title={movie ? "Trending movies" : "The movie shelf"} description={movie ? "What movie fans are watching this week" : "A selection of films to explore"} href={"/discover?type=movie&mode=" + (movie ? "trending" : "popular")}>
@@ -59,5 +74,5 @@ export default async function Home() {
         <Link href="/discover"><Compass size={21} /><span>Explore the catalog</span><ArrowUpRight size={16} /></Link>
         <Link href={userId ? "/library" : "/account?mode=signup"}><Film size={21} /><span>{userId ? "Open your library" : "Start your library"}</span><ArrowUpRight size={16} /></Link>
       </div>}
-  </div>;
+  </>;
 }
