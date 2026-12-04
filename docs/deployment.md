@@ -9,3 +9,13 @@
 7. Publish production once preview verification and public account configuration pass. Verify the production URL and repeat a public and signed-in smoke test.
 
 The PWA requires HTTPS outside localhost. Navigate offline after loading online once to verify the fallback. PWA icons and service-worker scripts are shipped with the source. Account features use Supabase Auth and keep email verification intact.
+
+## CineVault project origins
+
+Use the stable preview alias when testing email links so the browser keeps the auth cookie from the request. The callback uses a `next` query parameter. Restrict any wildcard needed to accept that query to the exact origin and callback prefix.
+
+| Environment | Canonical origin |
+| --- | --- |
+| Local | `http://localhost:3000` |
+| Preview | `https://cinevault-git-codex-preview-kkkks-projects-342ca5a0.vercel.app` |
+| Production | `https://cinevault-three-delta.vercel.app` |

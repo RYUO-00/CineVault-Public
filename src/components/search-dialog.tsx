@@ -19,20 +19,14 @@ export function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open:
   const loading = term.length >= 2 && current.term !== term;
   const results = loading ? [] : current.items;
   useEffect(() => {
-    const handle = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setOpen(!open); }
-    };
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
-  }, [open, setOpen]);
-  useEffect(() => {
-    if (open && !dialog.current?.open) {
+    const node = dialog.current;
+    if (open && node && !node.open) {
       let items: unknown = [];
       try { items = JSON.parse(localStorage.getItem(recentKey) || "[]"); } catch { /* ignore malformed local data */ }
-      dialog.current?.showModal();
+      node.showModal();
       input.current?.focus();
       const timer = window.setTimeout(() => { if (Array.isArray(items)) setRecent(items.filter(item => typeof item === "string").slice(0, 6)); }, 0);
-      return () => window.clearTimeout(timer);
+      return () => { window.clearTimeout(timer); node.close(); };
     }
     if (!open) dialog.current?.close();
   }, [open]);
@@ -58,7 +52,7 @@ export function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open:
     setOpen(false);
     if (navigate) router.push(mediaHref(title));
   }
-  return <dialog ref={dialog} className="search-dialog" aria-label="Search titles" onClose={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+  return <dialog ref={dialog} className="search-dialog" aria-label="Search titles" onClose={event => { if (!event.currentTarget.open) setOpen(false); }} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
     <div className="search-surface">
       <div className="search-input-row">
         <Search aria-hidden size={22} />

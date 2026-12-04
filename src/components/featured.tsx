@@ -1,11 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, LazyMotion, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, Plus } from "lucide-react";
 import { updateTracking } from "@/app/title/actions";
 import { formatRuntime, genres, mediaHref, mediaKey, yearOf } from "@/lib/media";
 import type { Featured as Feature } from "@/lib/curated";
+
+const loadMotion = () => import("./hero-motion").then(module => module.default);
 
 export function Featured({ items, signedIn, saved }: { items: Feature[]; signedIn: boolean; saved: string[] }) {
   const [index, setIndex] = useState(0);
@@ -18,9 +20,9 @@ export function Featured({ items, signedIn, saved }: { items: Feature[]; signedI
   const added = watchlist.has(key);
   const href = mediaHref(item);
   const step = (offset: number) => setIndex(previous => (previous + offset + items.length) % items.length);
-  return <section className="hero" aria-label="Featured titles">
+  return <section className="hero" aria-label="Featured titles"><LazyMotion features={loadMotion}>
     <AnimatePresence initial={false}>
-      <motion.div key={mediaKey(item)} className="hero-slide" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .2 }}>
+      <m.div key={mediaKey(item)} className="hero-slide" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : .2 }}>
         <picture className="artwork hero-image">
           <source media="(max-width: 700px)" srcSet={"/featured/" + item.still + "-small.webp"} />
           {/* The bundled WebP assets are already resized for the two picture sources. */}
@@ -56,11 +58,11 @@ export function Featured({ items, signedIn, saved }: { items: Feature[]; signedI
           </div>
           <span className="sr-only" role="status">{notice}</span>
         </div>
-      </motion.div>
+      </m.div>
     </AnimatePresence>
     {items.length > 1 && <div className="hero-controls">
       <div className="slide-dots" aria-label="Featured title selection">{items.map((item, position) => <button key={mediaKey(item)} aria-label={"Feature " + item.title} aria-pressed={position === index} onClick={() => setIndex(position)}><span /></button>)}</div>
       <div className="hero-arrows"><button aria-label="Previous featured title" className="icon-button" onClick={() => step(-1)}><ChevronLeft size={19} /></button><button aria-label="Next featured title" className="icon-button" onClick={() => step(1)}><ChevronRight size={19} /></button></div>
     </div>}
-  </section>;
+  </LazyMotion></section>;
 }

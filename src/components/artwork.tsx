@@ -8,6 +8,6 @@ export function Artwork({ path, kind = "poster", alt = "", eager = false, classN
   const src = imageOf(path, kind === "backdrop" ? "w1280" : kind === "poster" ? "w500" : "w342");
   return <span className={"artwork artwork-" + kind + " " + className}>
     <Film aria-hidden size={25} />
-    {src && <Image src={src} alt={alt} fill sizes={kind === "backdrop" ? "(max-width: 768px) 100vw, 80vw" : kind === "poster" ? "(max-width: 650px) 40vw, 200px" : "220px"} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />}
+    {src && <Image src={src} alt={alt} fill sizes={kind === "backdrop" ? "(max-width: 768px) 100vw, 80vw" : kind === "poster" ? "(max-width: 650px) 31vw, 200px" : "220px"} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />}
   </span>;
 }

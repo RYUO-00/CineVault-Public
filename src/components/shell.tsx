@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, ChartNoAxesCombined, Clapperboard, Compass, FolderClosed, House, LibraryBig, Menu, PanelLeftClose, Search, Settings, UserRound, X } from "lucide-react";
 import { brand } from "@/lib/media";
-import { SearchDialog } from "./search-dialog";
+const SearchDialog = dynamic(() => import("./search-dialog").then(module => module.SearchDialog), { ssr: false });
 
 const destinations = [
   { href: "/", label: "Home", Icon: House },
@@ -16,8 +17,8 @@ const destinations = [
   { href: "/stats", label: "Statistics", Icon: ChartNoAxesCombined },
   { href: "/settings", label: "Settings", Icon: Settings },
 ];
-export function Brand() {
-  return <Link href="/" className="brand" aria-label={brand.name + " home"}><span className="brand-icon"><Clapperboard size={20} strokeWidth={2.1} /></span><span className="brand-text">{brand.name}</span></Link>;
+export function Brand({ onClick }: { onClick?: () => void }) {
+  return <Link href="/" className="brand" aria-label={brand.name + " home"} onClick={onClick}><span className="brand-icon"><Clapperboard size={20} strokeWidth={2.1} /></span><span className="brand-text">{brand.name}</span></Link>;
 }
 export function Shell({ children, signedIn, name }: { children: ReactNode; signedIn: boolean; name?: string | null }) {
   const pathname = usePathname();
@@ -27,6 +28,16 @@ export function Shell({ children, signedIn, name }: { children: ReactNode; signe
   const mobileToggle = useRef<HTMLButtonElement>(null);
   const mobileClose = useRef<HTMLButtonElement>(null);
   useEffect(() => { document.documentElement.classList.add("js"); }, []);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearch(open => !open);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   useEffect(() => {
     if (!menu) return;
     mobileClose.current?.focus();
@@ -46,7 +57,7 @@ export function Shell({ children, signedIn, name }: { children: ReactNode; signe
   return <div className={"shell" + (compact ? " shell-compact" : "")}>
     <a href="#main-content" className="skip-link">Skip to content</a>
     <aside className={"sidebar" + (menu ? " sidebar-open" : "")}>
-      <div className="sidebar-brand"><Brand /><button className="icon-button sidebar-toggle" onClick={() => setCompact(!compact)} aria-label={compact ? "Expand navigation" : "Collapse navigation"}><PanelLeftClose size={17} /></button><button ref={mobileClose} className="icon-button mobile-close" onClick={() => { setMenu(false); requestAnimationFrame(() => mobileToggle.current?.focus()); }} aria-label="Close menu"><X size={21} /></button></div>
+      <div className="sidebar-brand"><Brand onClick={() => setMenu(false)} /><button className="icon-button sidebar-toggle" onClick={() => setCompact(!compact)} aria-label={compact ? "Expand navigation" : "Collapse navigation"}><PanelLeftClose size={17} /></button><button ref={mobileClose} className="icon-button mobile-close" onClick={() => { setMenu(false); requestAnimationFrame(() => mobileToggle.current?.focus()); }} aria-label="Close menu"><X size={21} /></button></div>
       <nav aria-label="Main navigation" className="sidebar-nav">
         <div>{destinations.slice(0, 2).map(navLink)}</div>
         <div><p className="nav-label">Personal</p>{destinations.slice(2, 7).map(navLink)}</div>
@@ -75,6 +86,6 @@ export function Shell({ children, signedIn, name }: { children: ReactNode; signe
       <button onClick={() => setSearch(true)}><Search size={20} /><span>Search</span></button>
       {destinations.slice(2, 4).map(navLink)}
     </nav>
-    <SearchDialog open={search} setOpen={setSearch} />
+    {search && <SearchDialog open={search} setOpen={setSearch} />}
   </div>;
 }

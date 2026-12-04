@@ -55,8 +55,8 @@ async function HomeShelves() {
   const viewed = [...new Map((recent?.data || []).map(item => [mediaKey(item.media), item.media])).values()].slice(0, 12);
   const base = viewed[0] || library.find(item => item.status === "completed")?.media;
   const recommended = base && live ? await getDetail(base.type, base.id).then(detail => detail?.recommendations || []).catch(() => []) : [];
-  const movieShelf = movie?.items?.slice(0, 12) || curated.filter(item => item.type === "movie");
-  const tvShelf = tv?.items?.slice(0, 12) || curated.filter(item => item.type === "tv");
+  const movieShelf = (movie?.items || curated.filter(item => item.type === "movie")).slice(0, 8);
+  const tvShelf = (tv?.items || curated.filter(item => item.type === "tv")).slice(0, 8);
   return <>
     {continuing.length > 0 && <Shelf title="Continue tracking" href="/library?type=tv">{continuing.map(({ media }) => <Poster key={mediaKey(media)} title={media} />)}</Shelf>}
     {viewed.length > 0 && <Shelf title="Recently watched" href="/diary">{viewed.map(title => <Poster key={mediaKey(title)} title={title} />)}</Shelf>}
