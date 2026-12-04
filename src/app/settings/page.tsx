@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { UserRound } from "lucide-react";
+import { PasswordField } from "@/components/password-field";
 import { requireIdentity } from "@/lib/private";
 import { signOut } from "../account/actions";
 import { deleteAccount, saveProfile } from "./actions";
@@ -33,7 +34,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <div className="action-row"><form action={signOut}><button className="secondary-button">Sign out</button></form><form action={signOut}><button className="secondary-button" name="scope" value="global">Sign out everywhere</button></form></div>
       <details className="details-row"><summary className="destructive">Delete account</summary>
         <p>This permanently deletes your account, library, collections and diary.</p>
-        <form className="stacked-form" action={deleteAccount}><label>Current password<input type="password" name="password" required minLength={8} maxLength={128} autoComplete="current-password" /></label><label>Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" /></label><button className="secondary-button destructive">Permanently delete account</button></form>
+        <form className="stacked-form" action={deleteAccount}><PasswordField label="Current password" autoComplete="current-password" /><label>Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" /></label><button className="secondary-button destructive">Permanently delete account</button></form>
       </details>
     </section>
   </div>;

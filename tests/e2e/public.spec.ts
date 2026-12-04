@@ -1,6 +1,22 @@
 import { test, expect, devices } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
+test("shows and hides a password without changing or submitting it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/account");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("fixture-password");
+  await expect(password).toHaveAttribute("type", "password");
+  const toggle = page.getByRole("button", { name: "Show password" });
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("fixture-password");
+  await expect(page).toHaveURL(/\/account$/);
+});
+
 test("desktop hero, live movie and TV search, discovery pagination and missing pages", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));

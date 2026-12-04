@@ -19,6 +19,7 @@
 - Account deletion was exercised through Settings using a disposable account. Sign-in failed after deletion.
 - The production website passed public home, featured artwork, series details, sign-in, private library, sign-out and anonymous route protection checks.
 - Chromium verified touch search, series navigation, install assets and offline fallback on production. The layout had no horizontal overflow at the seven requested widths.
+- Password fields have a visibility toggle. Chromium verified keyboard reveal and touch conceal on sign-in, signup and password reset without changing the entered value.
 
 ## Release
 

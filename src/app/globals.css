@@ -165,6 +165,11 @@ summary { cursor: pointer; }
 .auth-panel .primary-button { justify-self: stretch; margin-top: 4px; }
 .auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: .86rem; color: var(--accent); }
 .auth-links a:hover { text-decoration: underline; }
+.password-field { display: grid; gap: 8px; }
+.password-control { position: relative; }
+.password-control input { min-height: 44px; padding-inline-end: 52px; }
+.password-toggle { position: absolute; inset: 0 0 0 auto; width: 44px; min-height: 44px; }
+.password-toggle:focus-visible { outline-offset: -4px; }
 .form-error { color: var(--error); }
 .form-success { color: var(--success); }
 .search-dialog { position: fixed; inset: clamp(14px, 12vh, 105px) 0 auto; margin: 0 auto; width: min(calc(100% - 28px), 620px); max-width: 620px; max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
