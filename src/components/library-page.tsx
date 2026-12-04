@@ -19,7 +19,8 @@ const sortFields = {
 export async function LibraryPage({ searchParams, watchlist = false }: { searchParams: Promise<Record<string, string | undefined>>; watchlist?: boolean }) {
   const path = watchlist ? "/watchlist" : "/library";
   const params = await searchParams;
-  const next = path + "?" + new URLSearchParams(Object.entries(params).filter((item): item is [string, string] => typeof item[1] === "string")).toString();
+  const filters = new URLSearchParams(Object.entries(params).filter((item): item is [string, string] => typeof item[1] === "string")).toString();
+  const next = filters ? path + "?" + filters : path;
   const { db, userId } = await requireIdentity(next);
   const [profile, collections] = await Promise.all([
     db.from("profiles").select("library_view,library_sort,library_density").eq("user_id", userId).maybeSingle(),

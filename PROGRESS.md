@@ -57,9 +57,10 @@
 - The two Word documents contain 268 nonempty lines. Normalizing years and season notation produced 228 unique exact matches per line with no media-type discrepancies. A further 14 lines had a close textual match and 26 remain ambiguous by text alone. No matches were reassigned. Automatic classification of the stored metadata places 12 titles in Anime. The source also groups the Korean animated series Lookism with anime, and its library category can be corrected using the override.
 - Rollback-only fixtures verified independent watchlist state, bulk collection writes, category overrides, unaired-episode exclusion and cross-account isolation.
 
-### Review gaps
+### Verification and review gaps
 
-- An initial Playwright run hit the development server startup timeout on this Windows workspace. Re-run against the local production build.
-- Signup, verification and password recovery require access to a dedicated verification inbox. The authenticated browser suite requires two dedicated Supabase test accounts.
+- The local production build, TypeScript, lint and 11 unit tests passed. Four authenticated Playwright scenarios passed with two dedicated QA accounts. The Vercel preview build and protected route smoke checks passed.
+- The public browser audit and seven viewport checks are documented with the before-and-after screenshots in [CineVault 2.0 browser verification](docs/qa/v2/README.md). Chrome timing varied under host load, and this run did not establish the requested LCP target or measure field INP.
+- Confirmed-account tests covered login and persistence. A new signup confirmation and password reset through the inbox were not verified.
 - Regional release calendars remain dependent on available TMDB dates. Older saved rows can have unknown runtime. Upcoming episode lookup checks up to 16 tracked or saved series per view.
 - Personal correction applies to classification. Exact TMDB replacements for ambiguous imported records still need manual review.

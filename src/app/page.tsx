@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Artwork } from "@/components/artwork";
 import { Poster } from "@/components/poster";
 import { featured } from "@/lib/curated";
-import { categoryOf, categoryLabel, mediaCategories, mediaHref, mediaKey, today, yearOf, type Title } from "@/lib/media";
+import { categoryOf, categoryLabel, isReleased, mediaCategories, mediaHref, mediaKey, today, yearOf, type Title } from "@/lib/media";
 import { getDetail, getSeason } from "@/lib/tmdb";
 import { identity } from "@/lib/supabase";
 import type { LibraryEntry, WatchEvent } from "@/lib/private";
@@ -53,18 +53,19 @@ async function PersonalIndex() {
   const { db, userId } = await identity();
   if (!db || !userId) return null;
   const owner = () => db.from("library").select("*").eq("user_id", userId);
-  const [watching, recent, upcoming, favorites, collections, rated] = await Promise.all([
+  const [watching, recent, upcoming, favorites, collections, recommendationSeed, completedSeries] = await Promise.all([
     owner().eq("media_type", "tv").eq("status", "watching").order("last_watched_at", { ascending: false, nullsFirst: false }).limit(4),
     db.from("watch_events").select("media").eq("user_id", userId).order("watched_at", { ascending: false }).limit(24),
     owner().or("watchlisted.eq.true,and(watchlisted.is.null,status.eq.watchlist)").gte("release_date", today()).order("release_date").limit(5),
     owner().eq("favorite", true).order("created_at", { ascending: false }).limit(5),
     db.from("collections").select("id,name").eq("user_id", userId).order("created_at", { ascending: false }).limit(6),
-    owner().eq("status", "completed").not("rating", "is", null).order("rating", { ascending: false }).order("title").limit(1).maybeSingle(),
+    owner().eq("status", "completed").order("rating", { ascending: false, nullsFirst: false }).order("last_watched_at", { ascending: false, nullsFirst: false }).order("title").limit(1).maybeSingle(),
+    owner().eq("media_type", "tv").eq("status", "completed").not("last_watched_at", "is", null).order("last_watched_at", { ascending: false }).limit(4),
   ]);
   const ongoing = (watching.data || []) as LibraryEntry[];
   const viewed = [...new Map(((recent.data || []) as Pick<WatchEvent,"media">[]).map(event => [mediaKey(event.media), event.media])).values()].slice(0, 5);
-  const seed = (rated.data as LibraryEntry | null)?.media ?? viewed[0];
-  const [nextEpisodes, recommendations] = await Promise.all([Promise.all(ongoing.map(async entry => {
+  const seed = viewed[0] ?? (recommendationSeed.data as LibraryEntry | null)?.media;
+  const [nextEpisodes, recommendations, newEpisodes] = await Promise.all([Promise.all(ongoing.map(async entry => {
     const result = await db.from("episode_progress").select("season_number,episode_number").eq("user_id", userId).eq("tmdb_id", entry.tmdb_id)
       .gt("season_number", 0).order("season_number", { ascending: false }).order("episode_number", { ascending: false }).limit(1);
     const latest = result.data?.[0];
@@ -75,7 +76,24 @@ async function PersonalIndex() {
     const nextSeason = season && latest.episode_number < season.episodes ? season.number : following?.number;
     if (nextSeason === undefined) return null;
     return (await getSeason(entry.tmdb_id, nextSeason).catch(() => [])).find(item => (nextSeason !== latest.season_number || item.number > latest.episode_number) && item.date && item.date <= today()) ?? null;
-  })), seed ? getDetail(seed.type, seed.id).then(detail => detail?.recommendations.filter(title => categoryOf(title) === categoryOf(seed)).slice(0, 5) || []).catch(() => []) : []]);
+  })), seed ? getDetail(seed.type, seed.id).then(detail => detail?.recommendations.filter(title => categoryOf(title) === categoryOf(seed)).slice(0, 5) || []).catch(() => []) : [],
+  Promise.all(((completedSeries.data || []) as LibraryEntry[]).map(async entry => {
+    const previousDate = entry.last_watched_at?.slice(0, 10);
+    if (!previousDate) return null;
+    const detail = await getDetail("tv", entry.tmdb_id).catch(() => null);
+    if (!detail || !["Returning Series", "In Production"].includes(detail.status)) return null;
+    const latest = detail.seasons.filter(season => season.number > 0).at(-1);
+    if (!latest) return null;
+    const [season, progress] = await Promise.all([
+      getSeason(entry.tmdb_id, latest.number).catch(() => []),
+      db.from("episode_progress").select("episode_number").eq("user_id", userId).eq("tmdb_id", entry.tmdb_id).eq("season_number", latest.number),
+    ]);
+    if (progress.error) return null;
+    const watched = new Set(progress.data.map(item => item.episode_number));
+    const next = season.find(episode => isReleased(episode) && !watched.has(episode.number) && !!episode.date && episode.date > previousDate);
+    return next ? { entry, next } : null;
+  }))]);
+  const returning = newEpisodes.filter(item => item !== null);
   return <>
     {[watching, recent, upcoming, favorites, collections].some(result => result.error) && <p className="form-error">Some parts of your archive are temporarily unavailable.</p>}
     {ongoing.length > 0 && <section className="archive-index-section">
@@ -86,6 +104,12 @@ async function PersonalIndex() {
           <Artwork path={media.backdrop} kind="still" /><span><small>{categoryLabel(categoryOf(media, anime_override))}</small><strong>{media.title}</strong>{next && <small>After your latest log · S{next.season} E{next.number}</small>}</span><ArrowUpRight size={18} />
         </Link>;
       })}</div>
+    </section>}
+    {!!returning.length && <section className="archive-index-section">
+      <h2>New episodes since you last watched</h2>
+      <div className="resume-list">{returning.map(({ entry, next }) => <Link href={mediaHref(entry.media) + "?season=" + next.season + "#episodes"} key={mediaKey(entry.media)}>
+        <Artwork path={entry.media.backdrop} kind="still" /><span><small>{categoryLabel(categoryOf(entry.media, entry.anime_override))}</small><strong>{entry.media.title}</strong><small>S{next.season} E{next.number} · {next.name}</small></span><ArrowUpRight size={18} />
+      </Link>)}</div>
     </section>}
     <TitleIndex heading="Recently watched" href="/diary" titles={viewed} />
     <TitleIndex heading="Upcoming on your watchlist" href="/watchlist" titles={((upcoming.data || []) as LibraryEntry[]).map(item => item.media)} />
