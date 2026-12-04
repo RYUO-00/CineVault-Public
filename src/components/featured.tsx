@@ -24,7 +24,6 @@ export function Featured({ items, signedIn, saved }: { items: Feature[]; signedI
         <picture className="artwork hero-image">
           <source media="(max-width: 700px)" srcSet={"/featured/" + item.still + "-small.webp"} />
           {/* The bundled WebP assets are already resized for the two picture sources. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={"/featured/" + item.still + ".webp"} fetchPriority="high" width={1280} height={720} alt="" />
         </picture>
         <div className="hero-shade" />
