@@ -19,8 +19,8 @@ test("desktop hero, live movie and TV search, discovery pagination and missing p
   await expect(page.getByRole("heading", { name: "Cast" })).toBeVisible();
   await page.keyboard.press("Control+k");
   await query.fill("Severance");
-  await page.getByRole("link", { name: /Severance.*TV series/ }).first().click();
-  await expect(page).toHaveURL(/\/title\/tv\/105248/);
+  await page.locator('.search-result[href="/title/tv/95396"]').click();
+  await expect(page).toHaveURL(/\/title\/tv\/95396/);
   await expect(page.getByRole("heading", { name: "Episodes", exact: true })).toBeVisible();
   await page.goto("/discover?mode=anime&type=tv");
   await expect(page.getByRole("link", { name: "Anime", exact: true })).toHaveAttribute("aria-current", "page");
@@ -72,7 +72,7 @@ test("captures representative desktop and mobile screens", async ({ page }) => {
   await mkdir("docs/qa", { recursive: true });
   for (const [suffix, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const [name, path] of [["home", "/"], ["discover", "/discover"], ["movie", "/title/movie/693134"], ["series", "/title/tv/105248"], ["account", "/account"]]) {
+    for (const [name, path] of [["home", "/"], ["discover", "/discover"], ["movie", "/title/movie/693134"], ["series", "/title/tv/95396"], ["account", "/account"]]) {
       await page.goto(path);
       await page.locator("main h1").first().waitFor();
       await page.locator("main img").evaluateAll(async images => {

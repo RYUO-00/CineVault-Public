@@ -33,6 +33,7 @@ test("persists watchlist, rating, diary, and episodes; exports data; isolates a 
   await expect(page.getByRole("heading", { name: "Interstellar" })).toBeVisible();
   await expect(page.getByText("9/10 personal rating")).toBeVisible();
   await page.goto("/title/tv/105248?season=1");
+  await expect(page.getByRole("heading", { name: "Cyberpunk: Edgerunners", level: 1 })).toBeVisible();
   const episode = page.locator(".episode").first();
   await episode.getByRole("button", { name: "Mark watched", exact: true }).click();
   await expect(page.getByText("Episode progress saved.", { exact: true })).toBeVisible();
@@ -77,7 +78,7 @@ test("creates a collection, adds a title, reviews imports and detects existing t
   const collection = new URL(page.url()).pathname;
   await page.goto("/title/movie/693134");
   await page.locator("#tracking").getByText("Collections", { exact: true }).click();
-  await page.getByLabel("Collection", { exact: true }).selectOption({ label: name });
+  await page.getByRole("combobox", { name: "Collection", exact: true }).selectOption({ label: name });
   await page.getByRole("button", { name: "Add to collection" }).click();
   await expect(page.getByText("Collection updated.", { exact: true })).toBeVisible();
   await page.goto(collection);
@@ -110,5 +111,5 @@ test("watchlist removal and preference persistence", async ({ page }) => {
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Preferences saved.")).toBeVisible();
   await page.goto("/library");
-  await expect(page.getByLabel("View", { exact: true })).toHaveValue("list");
+  await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveValue("list");
 });

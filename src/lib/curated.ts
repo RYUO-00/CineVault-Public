@@ -20,7 +20,7 @@ const entry = (id: number, type: Title["type"], title: string, date: string, pos
   ({ id, type, title, originalTitle: title, date, poster, genres, language, overview: "", backdrop: null, score: null });
 export const curated = [
   entry(872585, "movie", "Oppenheimer", "2023-07-19", "/ptpr0kGAckfQkJeJIt8st5dglvd.jpg", [18, 36]),
-  entry(105248, "tv", "Severance", "2022-02-18", "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg", [18, 9648, 10765]),
+  entry(95396, "tv", "Severance", "2022-02-17", "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg", [18, 9648, 10765]),
   entry(68718, "movie", "Django Unchained", "2012-12-25", "/7oWY8VDWW7thTzWh3OKYRkWUlD5.jpg", [18, 37]),
   entry(106379, "tv", "Fallout", "2024-04-10", "/AnsSKR9LuK0T9bAOcPVA3PUvyWj.jpg", [10759, 10765]),
   entry(496243, "movie", "Parasite", "2019-05-30", "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg", [35, 18, 53], "ko"),
