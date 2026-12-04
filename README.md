@@ -2,6 +2,8 @@
 
 CineVault is a responsive personal movie and TV tracker. Browse TMDB, build a watchlist, track episodes, and keep a private diary, ratings and collections.
 
+[Open CineVault](https://cinevault-three-delta.vercel.app)
+
 ## Run locally
 
 1. Install Node.js 22 or newer and run `npm ci`.
@@ -19,4 +21,4 @@ Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. For br
 
 Deploy as a Next.js application on Vercel with the checked-in lockfile. Configure the public Supabase URL and publishable key plus the sensitive TMDB token separately in each environment. Set the production site URL in Vercel and add the intended callback URLs under Supabase Auth URL Configuration. Configure a custom SMTP sender before enabling public email signup or password recovery. See [deployment](docs/deployment.md) for details.
 
-[Architecture and database](docs/architecture.md) · [Design direction](docs/design-direction.md) · [Project status](PROGRESS.md)
+[Architecture and database](docs/architecture.md) · [Design direction](docs/design-direction.md) · [Screenshots](docs/qa/README.md) · [Performance measurements](docs/qa/performance.md) · [Project status](PROGRESS.md)
