@@ -37,3 +37,29 @@
 - Google OAuth requires supplied Google credentials. Email and password authentication are implemented.
 - Supabase's security advisor flagged leaked-password protection as disabled. The post-migration performance advisor reported unused indexes on the small QA dataset.
 - The full Playwright runner was interrupted after some local runs stalled. Focused Chromium, database, and deployed browser checks supplied the verification recorded above.
+
+
+## CineVault 2.0 preview
+
+### Audit and design
+
+- Confirmed category overlap in the original discovery and library filters. Confirmed that the original watchlist and completion status shared one field. Confirmed that the original watched-movie total ignored undated imports and that the activity-year control only filtered some charts.
+- Compared three design directions internally. A full-bleed screening room favored artwork, a compact card catalog favored scan speed, and a print-inspired editorial archive favored orientation and typography. Selected the editorial archive. It uses a warm paper feature, a two-level masthead and a focused mobile bottom bar.
+- Rendered the live public home, catalog, title and authentication routes with Playwright. Checked protected-route redirects and looked for page errors and horizontal overflow. Mobbin access requires a plan upgrade. The Playwright and Chrome DevTools MCP connectors were unavailable, so browser work used the installed Playwright package and Chrome DevTools Protocol.
+
+### Implemented
+
+- First-class Movies, TV Series and Anime destinations, category links in personal views, original-title library search, URL filters, compact list and density controls, and saved layout preferences.
+- A personal home with actual watching, diary, favorites, watchlist and collection data. Public home artwork is a single bundled responsive still.
+- Independent watchlist and viewing status, quick favorites, bulk collection editing, release calendar, private search scopes, anime overrides and spoiler-conscious episode checklists.
+- Statistics distinguish unique titles, dated log entries, tracked episodes, rewatches and known viewing time. All-time counts include completed imports, whose dates and episode progress remain unknown.
+- Migration `archive_library` is additive to existing user data. Supabase recorded version `20261204160913`. All 258 pre-existing rows matched their original fingerprint afterwards. Across the imported library, 166 records have movie IDs, 92 have TV IDs, zero have duplicate keys, zero lack an artwork path and zero have dated watch events.
+- The two Word documents contain 268 nonempty lines. Normalizing years and season notation produced 228 unique exact matches per line with no media-type discrepancies. A further 14 lines had a close textual match and 26 remain ambiguous by text alone. No matches were reassigned. Automatic classification of the stored metadata places 12 titles in Anime. The source also groups the Korean animated series Lookism with anime, and its library category can be corrected using the override.
+- Rollback-only fixtures verified independent watchlist state, bulk collection writes, category overrides, unaired-episode exclusion and cross-account isolation.
+
+### Review gaps
+
+- An initial Playwright run hit the development server startup timeout on this Windows workspace. Re-run against the local production build.
+- Signup, verification and password recovery require access to a dedicated verification inbox. The authenticated browser suite requires two dedicated Supabase test accounts.
+- Regional release calendars remain dependent on available TMDB dates. Older saved rows can have unknown runtime. Upcoming episode lookup checks up to 16 tracked or saved series per view.
+- Personal correction applies to classification. Exact TMDB replacements for ambiguous imported records still need manual review.

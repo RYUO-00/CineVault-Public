@@ -23,7 +23,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <label>Preferred content language<select name="language" defaultValue={data?.language || "en"}>{[["en","English"],["hi","Hindi"],["ta","Tamil"],["te","Telugu"],["ml","Malayalam"],["ko","Korean"],["ja","Japanese"],["fr","French"],["es","Spanish"],["zh","Chinese"]].map(([code, name]) => <option value={code} key={code}>{name}</option>)}</select></label>
         <label>Region code<input name="region" required pattern="[A-Z]{2}" maxLength={2} defaultValue={data?.region || "IN"} /></label>
         <label>Default library view<select name="library_view" defaultValue={data?.library_view || "grid"}><option value="grid">Poster grid</option><option value="list">Compact list</option></select></label>
-        <label>Default library sort<select name="library_sort" defaultValue={data?.library_sort || "added"}>{[["added","Recently added"],["title","Title"],["rating","Personal rating"],["released","Release date"],["watched","Recently watched"]].map(([code, name]) => <option value={code} key={code}>{name}</option>)}</select></label>
+        <label>Default library sort<select name="library_sort" defaultValue={data?.library_sort || "added"}>{[["added","Recently added"],["title","Title"],["rating","Personal rating"],["released","Release date"],["watched","Recently watched"],["community","TMDB rating"],["runtime","Runtime"],["status","Completion status"]].map(([code, name]) => <option value={code} key={code}>{name}</option>)}</select></label>
+        <label>Default library density<select name="library_density" defaultValue={data?.library_density || "comfortable"}><option value="comfortable">Comfortable</option><option value="dense">Dense</option></select></label>
         <button className="primary-button">Save preferences</button>
       </form>
     </section>

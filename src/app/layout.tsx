@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: brand.description,
   appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { themeColor: "#101318", colorScheme: "dark", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#171512", colorScheme: "dark", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [{ userId }, settings] = await Promise.all([identity(), profile()]);

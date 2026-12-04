@@ -46,10 +46,10 @@ export function Episodes({ id, season, episodes, tracked, signedIn }: { id: numb
       const available = isReleased(episode);
       const done = watched.has(episode.number);
       return <li key={episode.number} className="episode">
-        <Artwork path={episode.still} kind="still" />
+        <Artwork path={done ? episode.still : null} kind="still" />
         <div className="episode-copy"><h3>{episode.number}. {episode.name || "Episode " + episode.number}</h3>
           <small>{episode.date || "Air date unknown"}{episode.runtime ? " / " + formatRuntime(episode.runtime) : ""}</small>
-          {episode.overview && <p>{episode.overview}</p>}
+          {episode.overview && (done ? <p>{episode.overview}</p> : available && <details className="details-row"><summary>Show episode synopsis</summary><p>{episode.overview}</p></details>)}
           {signedIn && available && <div className="action-row">
             <button className={done ? "secondary-button" : "quiet-button"} disabled={pending} aria-pressed={done} onClick={() => act(done ? "unwatch" : "watch", episode.number)}><Check size={16} />{done ? "Unmark watched" : "Mark watched"}</button>
             {done ? <button className="quiet-button" disabled={pending} onClick={() => act("rewatch", episode.number)}><RotateCcw size={15} />Rewatch</button> : <button className="quiet-button" disabled={pending} onClick={() => act("through", episode.number)}>Mark through here</button>}

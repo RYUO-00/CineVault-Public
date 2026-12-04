@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Film, Tv } from "lucide-react";
-import { mediaHref, mediaKey, yearOf, type Title } from "@/lib/media";
+import { categoryLabel, categoryOf, mediaHref, mediaKey, yearOf, type Title } from "@/lib/media";
 import { Artwork } from "./artwork";
 
-export function Poster({ title }: { title: Title }) {
+export function Poster({ title, animeOverride }: { title: Title; animeOverride?: boolean | null }) {
   return <Link href={mediaHref(title)} className="poster-card" prefetch={false}>
     <span className="poster-image"><Artwork path={title.poster} /></span>
     <span className="poster-title">{title.title}</span>
-    <span className="poster-meta"><span>{title.type === "movie" ? <Film size={12} /> : <Tv size={12} />}{title.type === "movie" ? "Movie" : "TV series"}</span>{yearOf(title.date) && <span>{yearOf(title.date)}</span>}</span>
+    <span className="poster-meta"><span>{title.type === "movie" ? <Film size={12} /> : <Tv size={12} />}{categoryLabel(categoryOf(title, animeOverride))}</span>{yearOf(title.date) && <span>{yearOf(title.date)}</span>}</span>
   </Link>;
 }
 

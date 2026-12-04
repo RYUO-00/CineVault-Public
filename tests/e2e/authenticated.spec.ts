@@ -23,6 +23,7 @@ test("persists watchlist, rating, diary, and episodes; exports data; isolates a 
   await expect(page.getByRole("button", { name: "On watchlist" })).toBeVisible();
   await page.getByRole("button", { name: "Mark watched", exact: true }).click();
   await expect(page.getByText("Viewing recorded.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "On watchlist" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Your rating").selectOption("8.5");
   await expect(page.getByText("Rating saved.", { exact: true })).toBeVisible();
   await page.reload();
@@ -35,6 +36,7 @@ test("persists watchlist, rating, diary, and episodes; exports data; isolates a 
   await page.goto("/title/tv/105248?season=1");
   await expect(page.getByRole("heading", { name: "Cyberpunk: Edgerunners", level: 1 })).toBeVisible();
   const episode = page.locator(".episode").first();
+  await expect(episode.getByText("Show episode synopsis")).toBeVisible();
   await episode.getByRole("button", { name: "Mark watched", exact: true }).click();
   await expect(page.getByText("Episode progress saved.", { exact: true })).toBeVisible();
   await page.reload();
@@ -64,6 +66,25 @@ test("persists watchlist, rating, diary, and episodes; exports data; isolates a 
   const other = await second.request.get("/api/export?format=json");
   expect((await other.json()).library).toEqual([]);
   await secondContext.close();
+});
+
+test("keeps classification and library search scoped to the account", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/title/tv/105248");
+  await page.getByRole("button", { name: /^(Add to watchlist|On watchlist)$/ }).waitFor();
+  if (await page.getByRole("button", { name: "Add to watchlist" }).count()) {
+    await page.getByRole("button", { name: "Add to watchlist" }).click();
+    await expect(page.getByText("Watchlist saved.", { exact: true })).toBeVisible();
+  }
+  await page.getByText("Archive category", { exact: true }).click();
+  await page.getByLabel("Classify in my library").selectOption("false");
+  await expect(page.getByText("Archive category saved.", { exact: true })).toBeVisible();
+  const tv = await page.request.get("/api/search?q=Cyberpunk&scope=library&category=tv");
+  expect((await tv.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ id: 105248, type: "tv" })]));
+  const anime = await page.request.get("/api/search?q=Cyberpunk&scope=library&category=anime");
+  expect((await anime.json()).items).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 105248 })]));
+  await page.getByLabel("Classify in my library").selectOption("automatic");
+  await expect(page.getByText("Archive category saved.", { exact: true })).toBeVisible();
 });
 
 test("creates a collection, adds a title, reviews imports and detects existing titles", async ({ page }) => {

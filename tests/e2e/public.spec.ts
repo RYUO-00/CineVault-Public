@@ -17,14 +17,15 @@ test("shows and hides a password without changing or submitting it", async ({ pa
   await expect(page).toHaveURL(/\/account$/);
 });
 
-test("desktop hero, live movie and TV search, discovery pagination and missing pages", async ({ page }) => {
+test("desktop archive, live movie and TV search, discovery pagination and missing pages", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Dune: Part Two", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Trending movies" })).toBeVisible();
-  await page.getByRole("button", { name: "Next featured title" }).click();
-  await expect(page.getByRole("heading", { name: "Interstellar", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A place for everything you watch.", level: 1 })).toBeVisible();
+  const destinations = page.getByRole("navigation", { name: "Media destinations" });
+  await expect(destinations.getByRole("link", { name: "Movies", exact: true })).toBeVisible();
+  await expect(destinations.getByRole("link", { name: "TV Series", exact: true })).toBeVisible();
+  await expect(destinations.getByRole("link", { name: "Anime", exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
   const query = page.getByRole("searchbox", { name: "Search by title" });
   await expect(query).toBeFocused();
@@ -39,7 +40,7 @@ test("desktop hero, live movie and TV search, discovery pagination and missing p
   await expect(page).toHaveURL(/\/title\/tv\/95396/);
   await expect(page.getByRole("heading", { name: "Episodes", exact: true })).toBeVisible();
   await page.goto("/discover?mode=anime&type=tv");
-  await expect(page.getByRole("link", { name: "Anime", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Filter by media" }).getByRole("link", { name: "Anime", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Next", exact: true }).click();
   await expect(page.getByText(/Page 2 of/)).toBeVisible();
   await page.goto("/title/movie/2147483647");
@@ -55,23 +56,25 @@ test("all requested widths fit and touch navigation opens search", async ({ brow
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth,
+      headlineFits: [...document.querySelectorAll<HTMLElement>(".archive-feature h1")].every(heading => heading.scrollWidth <= heading.clientWidth + 1),
     }));
     expect(dimensions.document, "overflow at " + width).toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.headlineFits, "clipped headline at " + width).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Search", exact: true }).tap();
+  await page.getByRole("button", { name: "Search movies and TV" }).tap();
   await expect(page.getByRole("dialog", { name: "Search titles" })).toBeVisible();
   await page.getByRole("button", { name: "Close search" }).tap();
-  await page.getByRole("button", { name: "Open menu" }).tap();
-  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "More", exact: true }).tap();
+  await expect(page.getByRole("navigation", { name: "Personal navigation" })).toBeVisible();
   await page.getByRole("button", { name: "Close menu" }).tap();
-  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Personal navigation" })).toBeHidden();
   await mobile.close();
 });
 
 test("search failure and no results are recoverable", async ({ page }) => {
   await page.goto("/");
-  await page.route("**/api/search?q=unavailable", route => route.fulfill({ status: 503, json: { error: "Search is temporarily unavailable. Try again shortly." } }));
+  await page.route("**/api/search?q=unavailable&*", route => route.fulfill({ status: 503, json: { error: "Search is temporarily unavailable. Try again shortly." } }));
   await page.getByRole("button", { name: "Search movies and TV" }).click();
   const query = page.getByRole("searchbox", { name: "Search by title" });
   await query.fill("unavailable");

@@ -7,6 +7,8 @@ import { isReleased, statuses } from "@/lib/media";
 const target = z.object({ type: z.enum(["movie","tv"]), id: z.number().int().positive() });
 const action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status"), status: z.enum(statuses).nullable() }),
+  z.object({ action: z.literal("watchlist"), saved: z.boolean() }),
+  z.object({ action: z.literal("classification"), anime: z.boolean().nullable() }),
   z.object({ action: z.literal("favorite"), favorite: z.boolean() }),
   z.object({ action: z.literal("rating"), rating: z.number().min(.5).max(10).multipleOf(.5).nullable() }),
   z.object({ action: z.literal("notes"), notes: z.string().max(6000), spoiler: z.boolean() }),
@@ -46,6 +48,7 @@ export async function updateTracking(input: TrackingTarget, operation: TrackingA
     const media = detail ? {
       id, type, title: detail.title, originalTitle: detail.originalTitle, date: detail.date, overview: detail.overview,
       poster: detail.poster, backdrop: detail.backdrop, score: detail.score, language: detail.language, genres: detail.genres,
+      countries: detail.countries, keywords: detail.keywords, runtime: detail.runtime,
       actors: detail.cast.slice(0, 6).map(person => person.name), directors: detail.director,
     } : existing.data?.media;
     if (update.action === "watch" || update.action === "rewatch") {
@@ -71,6 +74,8 @@ export async function updateTracking(input: TrackingTarget, operation: TrackingA
     }
     const changes = update.action === "notes" ? { notes: update.notes, spoiler: update.spoiler } :
       update.action === "status" ? { status: update.status } :
+      update.action === "watchlist" ? { watchlisted: update.saved } :
+      update.action === "classification" ? { anime_override: update.anime } :
       update.action === "favorite" ? { favorite: update.favorite } :
       update.action === "priority" ? { priority: update.priority } :
       update.action === "rating" ? { rating: update.rating } : {};

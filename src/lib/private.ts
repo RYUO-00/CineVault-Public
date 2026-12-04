@@ -6,6 +6,7 @@ import type { Status, Title } from "./media";
 export type LibraryEntry = {
   media: Title; media_type: Title["type"]; tmdb_id: number; status: Status | null; favorite: boolean;
   rating: number | null; notes: string; spoiler: boolean; priority: number; created_at: string; last_watched_at: string | null;
+  anime_override: boolean | null; watchlisted: boolean | null;
 };
 export type WatchEvent = {
   id: string; media: Title; media_type: Title["type"]; tmdb_id: number; season_number: number | null;

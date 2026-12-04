@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { curated, featured } from "./curated";
-import { isAnime, type Detail, type Episode, type MediaType, type Title } from "./media";
+import { categoryOf, isAnime, today, type Detail, type Episode, type MediaCategory, type MediaType, type Title } from "./media";
 
 type Person = { id: number; name: string; character?: string; job?: string; profile_path?: string | null };
 type Raw = {
@@ -15,9 +15,13 @@ type Raw = {
   production_companies?: { name: string }[];
   videos?: { results: { site: string; key: string; type: string; official?: boolean }[] };
   recommendations?: Results; similar?: Results;
+  origin_country?: string[];
+  production_countries?: { iso_3166_1: string }[];
+  keywords?: { keywords?: { name: string }[]; results?: { name: string }[] };
+  next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name: string } | null;
 };
 type Results = { results: Raw[]; total_pages: number };
-export type Discover = { type?: MediaType; mode?: string; genre?: number; year?: number; language?: string; region?: string; rating?: number; sort?: string; page?: number };
+export type Discover = { type?: MediaType; category?: MediaCategory; mode?: string; genre?: number; year?: number; language?: string; region?: string; country?: string; rating?: number; sort?: string; page?: number };
 export const liveCatalog = () => Boolean(process.env.TMDB_API_READ_ACCESS_TOKEN);
 export class CatalogError extends Error {}
 async function tmdb<T>(path: string, query: Record<string, string> = {}, lifetime = 3600, signal?: AbortSignal): Promise<T> {
@@ -55,6 +59,8 @@ function normalize(result: Raw, type: MediaType): Title {
     poster: result.poster_path || null, backdrop: result.backdrop_path || null,
     score: result.vote_count && result.vote_average ? result.vote_average : null,
     genres: result.genre_ids || result.genres?.map(genre => genre.id) || [], language: result.original_language || "",
+    countries: result.origin_country || result.production_countries?.map(country => country.iso_3166_1),
+    keywords: (result.keywords?.keywords || result.keywords?.results)?.map(keyword => keyword.name.toLowerCase()),
   };
 }
 
@@ -65,9 +71,10 @@ export async function searchTitles(term: string, signal?: AbortSignal) {
 }
 
 export async function getDiscovery(filters: Discover = {}) {
-  const { type = "movie", mode = "popular", genre, year, language, region, rating, sort, page = 1 } = filters;
+  const { type = "movie", category, mode = "popular", genre, year, language, region, country, rating, sort, page = 1 } = filters;
+  const isCategory = (title: Title) => !category || categoryOf(title) === category;
   if (!liveCatalog()) {
-    const items = curated.filter(title => title.type === type && (!genre || title.genres.includes(genre)) &&
+    const items = curated.filter(title => title.type === type && isCategory(title) && (!genre || title.genres.includes(genre)) &&
       (!year || title.date.startsWith(String(year))) && (!language || title.language === language) &&
       (!rating || (title.score ?? 0) >= rating) && (mode !== "anime" || isAnime(title)) &&
       (mode !== "upcoming" || title.date > new Date().toISOString().slice(0, 10)) && mode !== "airing");
@@ -75,8 +82,10 @@ export async function getDiscovery(filters: Discover = {}) {
     if (sort === "date.desc") items.sort((a, b) => b.date.localeCompare(a.date));
     return { items, pages: 1, live: false };
   }
-  const hasFilters = !!(genre || year || language || rating || sort);
-  const endpoint = mode === "trending" && !hasFilters ? "/trending/" + type + "/week" :
+  const anime = category === "anime" || mode === "anime";
+  const hasExplicitFilters = !!(genre || year || language || country || rating || sort);
+  const hasFilters = hasExplicitFilters || anime || mode === "recent" || mode === "seasonal" || mode === "upcoming";
+  const endpoint = mode === "trending" && !hasExplicitFilters ? "/trending/" + type + "/week" :
     mode === "popular" && !hasFilters ? "/" + type + "/popular" :
     mode === "top" && !hasFilters ? "/" + type + "/top_rated" :
     mode === "upcoming" && !hasFilters && type === "movie" ? "/movie/upcoming" :
@@ -88,12 +97,23 @@ export async function getDiscovery(filters: Discover = {}) {
     const dateField = type === "movie" ? "primary_release_date" : "first_air_date";
     const releaseSort = type === "movie" ? "primary_release_date.desc" : "first_air_date.desc";
     query.sort_by = sort === "date.desc" ? releaseSort : sort === "title.asc" ? (type === "movie" ? "title.asc" : "original_name.asc") : sort || (mode === "top" ? "vote_average.desc" : "popularity.desc");
-    if (genre || mode === "anime") query.with_genres = (mode === "anime" ? [16, genre] : [genre]).filter(Boolean).join(",");
+    if (genre || anime) query.with_genres = [...new Set((anime ? [16, genre] : [genre]).filter(Boolean))].join(",");
     if (year) query[type === "movie" ? "primary_release_year" : "first_air_date_year"] = String(year);
-    if (language || mode === "anime") query.with_original_language = mode === "anime" ? "ja" : language!;
+    if (language || anime) query.with_original_language = anime ? "ja" : language!;
+    if (country) query.with_origin_country = country;
     if (rating) query["vote_average.gte"] = String(rating);
     if (mode === "top" || rating) query["vote_count.gte"] = "50";
-    if (mode === "upcoming") query[dateField + ".gte"] = new Date().toISOString().slice(0, 10);
+    if (mode === "upcoming") query[dateField + ".gte"] = today();
+    if (mode === "recent") {
+      query[dateField + ".gte"] = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      query[dateField + ".lte"] = today();
+    }
+    if (mode === "seasonal") {
+      const now = new Date();
+      const month = Math.floor(now.getUTCMonth() / 3) * 3;
+      query[dateField + ".gte"] = new Date(Date.UTC(now.getUTCFullYear(), month, 1)).toISOString().slice(0, 10);
+      query[dateField + ".lte"] = new Date(Date.UTC(now.getUTCFullYear(), month + 3, 0)).toISOString().slice(0, 10);
+    }
     if (mode === "airing") {
       query["air_date.gte"] = new Date().toISOString().slice(0, 10);
       query["air_date.lte"] = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
@@ -101,7 +121,7 @@ export async function getDiscovery(filters: Discover = {}) {
   }
   query.include_adult = "false";
   const results = await tmdb<Results>(endpoint, query, 900);
-  return { items: results.results.filter(item => !item.adult).map(item => normalize(item, type)), pages: Math.min(500, results.total_pages), live: true };
+  return { items: results.results.filter(item => !item.adult).map(item => normalize(item, type)).filter(isCategory), pages: Math.min(500, results.total_pages), live: true };
 }
 
 export const getDetail = cache(async (type: MediaType, id: number): Promise<Detail | null> => {
@@ -114,7 +134,7 @@ export const getDetail = cache(async (type: MediaType, id: number): Promise<Deta
   }
   try {
     const path = "/" + type + "/" + id;
-    const item = await tmdb<Raw>(path, { append_to_response: "credits,videos,recommendations,similar" }, 3600).catch(error => {
+    const item = await tmdb<Raw>(path, { append_to_response: "credits,videos,recommendations,similar,keywords" }, 3600).catch(error => {
       if (!(error instanceof CatalogError) || !error.message.includes("longer than usual")) throw error;
       return tmdb<Raw>(path);
     });
@@ -124,6 +144,7 @@ export const getDetail = cache(async (type: MediaType, id: number): Promise<Deta
       episodeCount: item.number_of_episodes || 0, seasons: (item.seasons || []).map(season => ({
         number: season.season_number, name: season.name, episodes: season.episode_count,
       })),
+      nextEpisode: item.next_episode_to_air?.air_date ? { date: item.next_episode_to_air.air_date, season: item.next_episode_to_air.season_number, number: item.next_episode_to_air.episode_number, name: item.next_episode_to_air.name } : undefined,
       cast: (item.credits?.cast || []).slice(0, 16).map(person => ({ id: person.id, name: person.name, character: person.character || "", photo: person.profile_path || null })),
       director: (type === "movie" ? item.credits?.crew?.filter(person => person.job === "Director") : item.created_by)?.map(person => person.name) || [],
       companies: item.production_companies?.map(company => company.name) || [],

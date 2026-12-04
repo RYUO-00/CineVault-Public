@@ -17,8 +17,8 @@ const payload = z.discriminatedUnion("action", [
 
 function failure(error: string, status = 400) { return Response.json({ error }, { status }); }
 function importSnapshot(title: Title) {
-  const { id, type, title: name, originalTitle, date, overview, poster, backdrop, score, genres, language } = title;
-  return { id, type, title: name, originalTitle, date, overview, poster, backdrop, score, genres, language,
+  const { id, type, title: name, originalTitle, date, overview, poster, backdrop, score, genres, language, keywords, countries, runtime } = title;
+  return { id, type, title: name, originalTitle, date, overview, poster, backdrop, score, genres, language, keywords, countries, runtime,
     actors: "cast" in title ? (title as import("@/lib/media").Detail).cast.slice(0, 6).map(person => person.name) : undefined,
     directors: "director" in title ? (title as import("@/lib/media").Detail).director : undefined,
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRuntime, imageOf, isReleased, type Episode } from "../../src/lib/media";
+import { categoryOf, formatRuntime, imageOf, isReleased, mediaKey, type Episode, type Title } from "../../src/lib/media";
 import { localPath } from "../../src/lib/paths";
 
 describe("media helpers", () => {
@@ -13,6 +13,15 @@ describe("media helpers", () => {
     expect(formatRuntime(167)).toBe("2h 47m");
     expect(formatRuntime(60)).toBe("1h");
     expect(formatRuntime(0)).toBe("0m");
+  });
+  it("assigns one primary category without changing the original TMDB identity", () => {
+    const movie: Title = { id: 42, type: "movie", title: "Fixture", originalTitle: "Fixture", date: "", overview: "", poster: null, backdrop: null, score: null, genres: [16], language: "en" };
+    expect(categoryOf(movie)).toBe("movie");
+    expect(categoryOf({ ...movie, genres: [18], language: "ja", countries: ["JP"] })).toBe("movie");
+    expect(categoryOf({ ...movie, countries: ["JP"] })).toBe("anime");
+    expect(categoryOf({ ...movie, language: "ja" }, false)).toBe("movie");
+    expect(categoryOf({ ...movie, type: "tv" }, true)).toBe("anime");
+    expect(mediaKey({ ...movie, type: "tv" })).toBe("tv:42");
   });
   it("rejects unsupported artwork paths", () => {
     expect(imageOf("/abc123.jpg")).toBe("https://image.tmdb.org/t/p/w500/abc123.jpg");

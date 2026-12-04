@@ -1,22 +1,29 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Clock3, Search, X } from "lucide-react";
-import { mediaHref, mediaKey, yearOf, type Title } from "@/lib/media";
+import { ArrowUpRight, Bookmark, Check, Clock3, Search, X } from "lucide-react";
+import { categoryLabel, mediaCategories, mediaHref, mediaKey, parseCategory, yearOf, type MediaCategory, type Title } from "@/lib/media";
+import { updateTracking } from "@/app/title/actions";
 import { Artwork } from "./artwork";
 
 const recentKey = "cinevault:recent-searches";
-export function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
+type SearchResult = Title & { classification: MediaCategory; inLibrary: boolean; saved: boolean; watched: boolean };
+export function SearchDialog({ open, setOpen, signedIn }: { open: boolean; setOpen: (open: boolean) => void; signedIn: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [current, setCurrent] = useState<{ term: string; items: Title[]; error?: string }>({ term: "", items: [] });
+  const [current, setCurrent] = useState<{ key: string; items: SearchResult[]; error?: string }>({ key: "", items: [] });
+  const [scope, setScope] = useState("all");
+  const [category, setCategory] = useState<MediaCategory | "">("");
+  const [notice, setNotice] = useState("");
+  const [pending, start] = useTransition();
   const [selected, setSelected] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
   const term = query.trim();
-  const loading = term.length >= 2 && current.term !== term;
+  const searchKey = new URLSearchParams({ q: term, scope, category }).toString();
+  const loading = term.length >= 2 && current.key !== searchKey;
   const results = loading ? [] : current.items;
   useEffect(() => {
     const node = dialog.current;
@@ -35,15 +42,28 @@ export function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open:
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch("/api/search?q=" + encodeURIComponent(term), { signal: controller.signal });
+        const response = await fetch("/api/search?" + searchKey, { signal: controller.signal });
         const data = await response.json();
-        if (!controller.signal.aborted) setCurrent({ term, items: data.items ?? [], error: response.ok ? undefined : data.error });
+        if (!controller.signal.aborted) setCurrent({ key: searchKey, items: data.items ?? [], error: response.ok ? undefined : data.error });
       } catch {
-        if (!controller.signal.aborted) setCurrent({ term, items: [], error: "Search is temporarily unavailable." });
+        if (!controller.signal.aborted) setCurrent({ key: searchKey, items: [], error: "Search is temporarily unavailable." });
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [open, term]);
+  }, [open, term, searchKey]);
+
+  function change(title: SearchResult, watch: boolean) {
+    setNotice("");
+    start(async () => {
+      try {
+        const result = await updateTracking(title, watch ? { action: "watch", event: crypto.randomUUID() } : { action: "watchlist", saved: !title.saved });
+        if (result.error) { setNotice(result.error); return; }
+        setCurrent(previous => previous.key === searchKey ? { ...previous, items: previous.items.map(item => mediaKey(item) === mediaKey(title) ? { ...item, inLibrary: true, watched: watch || item.watched, saved: watch ? item.saved : !item.saved } : item) } : previous);
+        setNotice(watch ? "Viewing recorded." : title.saved ? "Removed from watchlist." : "Added to watchlist.");
+        router.refresh();
+      } catch { setNotice("Could not save the change."); }
+    });
+  }
 
   function select(title: Title, navigate = true) {
     const history = [term, ...recent.filter(item => item !== term)].filter(Boolean).slice(0, 6);
@@ -69,12 +89,23 @@ export function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open:
           }} />
         <button className="icon-button" aria-label="Close search" onClick={() => setOpen(false)}><X size={20} /></button>
       </div>
+      <div className="archive-search-filters">
+        {signedIn && <label>Search in<select value={scope} onChange={event => { setScope(event.target.value); setSelected(0); }}><option value="all">TMDB catalog</option><option value="library">My library</option></select></label>}
+        <label>Media<select value={category} onChange={event => { setCategory(parseCategory(event.target.value)); setSelected(0); }}><option value="">All media</option>{mediaCategories.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      </div>
+      {notice && <p className="subtle-notice" role="status">{notice}</p>}
       <div className="search-results" aria-live="polite">
         {term.length < 2 ? recent.length ? <div className="recent-searches"><p>Recent searches</p>{recent.map(item => <button key={item} className="quiet-button" onClick={() => { setQuery(item); setSelected(0); input.current?.focus(); }}><Clock3 size={15} />{item}</button>)}</div> : <p className="muted">Enter at least two characters to search.</p> :
           loading ? <p className="muted">Searching…</p> : current.error ? <p className="form-error">{current.error}</p> : !results.length ? <p className="muted">No titles match “{term}”. Try another spelling.</p> :
-          results.map((result, index) => <Link id={"search-result-" + index} className={"search-result" + (selected === index ? " search-selected" : "")} href={mediaHref(result)} key={mediaKey(result)} onClick={() => select(result, false)}>
-            <Artwork path={result.poster} /><span><strong>{result.title}</strong><small>{[result.type === "movie" ? "Movie" : "TV series", yearOf(result.date)].filter(Boolean).join(" / ")}</small></span><ArrowUpRight size={15} aria-hidden />
-          </Link>)}
+          results.map((result, index) => <div key={mediaKey(result)} className="archive-search-result">
+            <Link id={"search-result-" + index} className={"search-result" + (selected === index ? " search-selected" : "")} href={mediaHref(result)} onClick={() => select(result, false)}>
+              <Artwork path={result.poster} sizes="36px" /><span><strong>{result.title}</strong><small>{[categoryLabel(result.classification), yearOf(result.date), result.inLibrary && "In library"].filter(Boolean).join(" / ")}</small></span><ArrowUpRight size={15} aria-hidden />
+            </Link>
+            {signedIn && <div className="archive-search-actions">
+              <button className="icon-button" type="button" aria-label={(result.saved ? "Remove from watchlist: " : "Add to watchlist: ") + result.title} aria-pressed={result.saved} disabled={pending} onClick={() => change(result, false)}><Bookmark size={17} fill={result.saved ? "currentColor" : "none"} /></button>
+              {result.type === "movie" && <button className="icon-button" type="button" aria-label={(result.watched ? "Watched: " : "Mark watched: ") + result.title} disabled={pending || result.watched} onClick={() => change(result, true)}><Check size={17} /></button>}
+            </div>}
+          </div>)}
       </div>
     </div>
   </dialog>;

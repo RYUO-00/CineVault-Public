@@ -7,7 +7,8 @@ const profile = z.object({
   display_name: z.string().trim().max(60), avatar_url: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(500)]),
   language: z.string().regex(/^[a-z]{2}$/), region: z.string().regex(/^[A-Z]{2}$/),
   appearance: z.enum(["dark","dim"]), library_view: z.enum(["grid","list"]),
-  library_sort: z.enum(["added","title","rating","released","watched"]),
+  library_sort: z.enum(["added","title","rating","released","watched","community","runtime","status"]),
+  library_density: z.enum(["comfortable","dense"]).optional(),
 });
 export async function saveProfile(form: FormData) {
   const { db, userId } = await requireIdentity("/settings");

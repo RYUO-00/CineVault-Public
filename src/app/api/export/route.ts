@@ -20,14 +20,14 @@ export async function GET(request: Request) {
       try {
         if (format === "json") send('{"version":1,"library":[');
         if (format === "json" || data === "library") {
-          if (format === "csv") send(csv([["title","type","tmdb_id","release_date","status","rating","favorite","notes","spoiler","priority","added_at"]]) + "\r\n");
+          if (format === "csv") send(csv([["title","type","tmdb_id","release_date","status","rating","favorite","notes","spoiler","priority","added_at","watchlisted","anime_override"]]) + "\r\n");
           for (let offset = 0; !request.signal.aborted; offset += size) {
-            const { data: rows, error } = await db.from("library").select("media,media_type,tmdb_id,status,rating,favorite,notes,spoiler,priority,created_at")
+            const { data: rows, error } = await db.from("library").select("media,media_type,tmdb_id,status,rating,favorite,notes,spoiler,priority,created_at,watchlisted,anime_override")
               .eq("user_id", userId).order("media_type").order("tmdb_id").range(offset, offset + size - 1);
             if (error) throw new Error("Could not export library.");
             if (!rows?.length) break;
             if (format === "json") send((offset ? "," : "") + rows.map(row => JSON.stringify(row)).join(","));
-            else send(csv(rows.map(row => [row.media.title,row.media_type,row.tmdb_id,row.media.date,row.status,row.rating,row.favorite,row.notes,row.spoiler,row.priority,row.created_at])) + "\r\n");
+            else send(csv(rows.map(row => [row.media.title,row.media_type,row.tmdb_id,row.media.date,row.status,row.rating,row.favorite,row.notes,row.spoiler,row.priority,row.created_at,row.watchlisted ?? row.status === "watchlist",row.anime_override])) + "\r\n");
             if (rows.length < size) break;
           }
         }

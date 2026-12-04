@@ -3,89 +3,70 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, ChartNoAxesCombined, Clapperboard, Compass, FolderClosed, House, LibraryBig, Menu, PanelLeftClose, Search, Settings, UserRound, X } from "lucide-react";
-import { brand } from "@/lib/media";
-const SearchDialog = dynamic(() => import("./search-dialog").then(module => module.SearchDialog), { ssr: false });
+import { ArrowUpRight, Bookmark, Clapperboard, Compass, House, LibraryBig, Menu, Search, UserRound, X } from "lucide-react";
+import { mediaCategories } from "@/lib/media";
 
-const destinations = [
+const SearchDialog = dynamic(() => import("./search-dialog").then(module => module.SearchDialog), { ssr: false });
+const shortcuts = [
   { href: "/", label: "Home", Icon: House },
   { href: "/discover", label: "Discover", Icon: Compass },
-  { href: "/library", label: "My library", Icon: LibraryBig },
+  { href: "/library", label: "Library", Icon: LibraryBig },
   { href: "/watchlist", label: "Watchlist", Icon: Bookmark },
-  { href: "/diary", label: "Watch diary", Icon: Clapperboard },
-  { href: "/collections", label: "Collections", Icon: FolderClosed },
-  { href: "/stats", label: "Statistics", Icon: ChartNoAxesCombined },
-  { href: "/settings", label: "Settings", Icon: Settings },
 ];
-export function Brand({ onClick }: { onClick?: () => void }) {
-  return <Link href="/" className="brand" aria-label={brand.name + " home"} onClick={onClick}><span className="brand-icon"><Clapperboard size={20} strokeWidth={2.1} /></span><span className="brand-text">{brand.name}</span></Link>;
+const secondary = [
+  ["/library?favorite=1", "Favorites"], ["/diary", "Diary"], ["/collections", "Collections"],
+  ["/stats", "Statistics"], ["/settings", "Settings"], ["/import", "Import & export"], ["/about", "About & credits"],
+];
+
+export function Brand() {
+  return <Link href="/" className="archive-brand" aria-label="CineVault home"><Clapperboard size={24} strokeWidth={1.7} aria-hidden /><span>CineVault</span></Link>;
 }
+
 export function Shell({ children, signedIn, name }: { children: ReactNode; signedIn: boolean; name?: string | null }) {
   const pathname = usePathname();
   const [search, setSearch] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [compact, setCompact] = useState(false);
-  const mobileToggle = useRef<HTMLButtonElement>(null);
-  const mobileClose = useRef<HTMLButtonElement>(null);
-  useEffect(() => { document.documentElement.classList.add("js"); }, []);
+  const more = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    document.documentElement.classList.add("js");
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        more.current?.close();
         setSearch(open => !open);
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    mobileClose.current?.focus();
-    function hide(event: KeyboardEvent) {
-      if (event.key === "Escape") { setMenu(false); requestAnimationFrame(() => mobileToggle.current?.focus()); }
-    }
-    const wide = window.matchMedia("(min-width: 701px)");
-    const resize = () => { if (wide.matches) setMenu(false); };
-    wide.addEventListener("change", resize);
-    window.addEventListener("keydown", hide);
-    return () => { window.removeEventListener("keydown", hide); wide.removeEventListener("change", resize); };
-  }, [menu]);
-  const navLink = ({ href, label, Icon }: typeof destinations[number]) => {
-    const active = href === "/" ? pathname === href : pathname.startsWith(href);
-    return <Link href={href} title={label} key={href} aria-current={active ? "page" : undefined} onClick={() => setMenu(false)}><Icon size={19} strokeWidth={1.8} aria-hidden /><span>{label}</span></Link>;
-  };
-  return <div className={"shell" + (compact ? " shell-compact" : "")}>
+  return <div className="archive-shell">
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <aside className={"sidebar" + (menu ? " sidebar-open" : "")}>
-      <div className="sidebar-brand"><Brand onClick={() => setMenu(false)} /><button className="icon-button sidebar-toggle" onClick={() => setCompact(!compact)} aria-label={compact ? "Expand navigation" : "Collapse navigation"}><PanelLeftClose size={17} /></button><button ref={mobileClose} className="icon-button mobile-close" onClick={() => { setMenu(false); requestAnimationFrame(() => mobileToggle.current?.focus()); }} aria-label="Close menu"><X size={21} /></button></div>
-      <nav aria-label="Main navigation" className="sidebar-nav">
-        <div>{destinations.slice(0, 2).map(navLink)}</div>
-        <div><p className="nav-label">Personal</p>{destinations.slice(2, 7).map(navLink)}</div>
-      </nav>
-      <div className="sidebar-bottom">
-        <nav aria-label="Preferences" className="sidebar-nav">{destinations.slice(7).map(navLink)}</nav>
-        <Link className="sidebar-credits" href="/about">About &amp; credits</Link>
-      </div>
-    </aside>
-    {menu && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />}
-    <div className="shell-main" inert={menu || undefined}>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="mobile-brand"><button ref={mobileToggle} className="icon-button" aria-expanded={menu} aria-label="Open menu" onClick={() => setMenu(true)}><Menu size={22} /></button><Brand /></div>
-          <span className="topbar-location">{pathname === "/" ? "Home" : destinations.find(item => item.href !== "/" && pathname.startsWith(item.href))?.label || (pathname.startsWith("/title/") ? "Title details" : brand.name)}</span>
-          <div className="topbar-actions">
-            <button className="global-search" onClick={() => setSearch(true)} aria-label="Search movies and TV"><Search size={17} /><span>Search movies, TV and more</span><kbd>Ctrl K</kbd></button>
-            <Link className="account-button" href={signedIn ? "/settings" : "/account"} aria-label={signedIn ? name || "Account" : "Sign in"}><UserRound size={18} aria-hidden /><span>{signedIn ? name || "Account" : "Sign in"}</span></Link>
-          </div>
+    <header className="archive-header">
+      <div className="archive-masthead">
+        <Brand />
+        <nav className="archive-utility" aria-label="Main navigation">
+          {shortcuts.slice(1).map(({ href, label }) => <Link key={href} aria-current={pathname === href ? "page" : undefined} href={href}>{label}</Link>)}
+        </nav>
+        <div className="archive-buttons">
+          <button className="icon-button" onClick={() => setSearch(true)} aria-label="Search movies and TV"><Search size={19} /></button>
+          <Link className="icon-button account-link" href={signedIn ? "/settings" : "/account"} aria-label={signedIn ? name || "Account" : "Sign in"}><UserRound size={18} /><span>{signedIn ? name || "Account" : "Sign in"}</span></Link>
+          <button className="icon-button archive-menu" onClick={() => more.current?.showModal()} aria-label="Open menu"><Menu size={21} /></button>
         </div>
-      </header>
-      <main id="main-content" className="main-content">{children}</main>
-    </div>
-    <nav className="mobile-nav" aria-label="Mobile navigation" inert={menu || undefined}>
-      {destinations.slice(0, 2).map(navLink)}
-      <button onClick={() => setSearch(true)}><Search size={20} /><span>Search</span></button>
-      {destinations.slice(2, 4).map(navLink)}
+      </div>
+      <nav className="archive-catalog" aria-label="Media destinations">
+        {mediaCategories.map(({ key, label }) => <Link key={key} href={"/browse/" + key} aria-current={pathname === "/browse/" + key ? "page" : undefined}>{label}<ArrowUpRight size={13} aria-hidden /></Link>)}
+      </nav>
+    </header>
+    <main id="main-content" className="main-content">{children}</main>
+    <nav className="archive-bottom" aria-label="Mobile navigation">
+      {shortcuts.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}><Icon size={19} aria-hidden /><span>{label}</span></Link>)}
+      <button onClick={() => more.current?.showModal()}><Menu size={19} aria-hidden /><span>More</span></button>
     </nav>
-    {search && <SearchDialog open={search} setOpen={setSearch} />}
+    <dialog className="archive-sheet" aria-label="More destinations" ref={more} onClick={event => { if (event.target === event.currentTarget) more.current?.close(); }}>
+      <div className="archive-sheet-content">
+        <div className="section-heading"><h2>Your archive</h2><button className="icon-button" aria-label="Close menu" onClick={() => more.current?.close()}><X size={20} /></button></div>
+        <nav aria-label="Personal navigation">{secondary.map(([href, label]) => <Link key={href} href={href} onClick={() => more.current?.close()}>{label}<ArrowUpRight size={15} /></Link>)}</nav>
+      </div>
+    </dialog>
+    {search && <SearchDialog open={search} setOpen={setSearch} signedIn={signedIn} />}
   </div>;
 }
