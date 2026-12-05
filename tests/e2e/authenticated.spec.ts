@@ -147,14 +147,16 @@ test("watchlist removal and preference persistence", async ({ page }) => {
   await page.getByRole("button", { name: "Add to watchlist" }).click();
   await expect(page.getByText("Watchlist saved.", { exact: true })).toBeVisible();
   await page.goto("/watchlist");
+  await page.getByRole("button", { name: "Actions for Oppenheimer" }).click();
   const remove = page.getByRole("button", { name: "Remove Oppenheimer from watchlist" });
   await expect(remove).toBeVisible();
   await remove.click();
-  await expect(remove).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Actions for Oppenheimer" })).toHaveCount(0);
   await page.goto("/settings");
   await page.getByLabel("Default library view").selectOption("list");
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Preferences saved.")).toBeVisible();
   await page.goto("/library");
+  await page.getByText("More filters", { exact: true }).click();
   await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveValue("list");
 });

@@ -16,8 +16,8 @@ export async function Catalog({ searchParams, category }: { searchParams: Promis
   const [params, settings, owner] = await Promise.all([searchParams, profile(), identity()]);
   const selected = category || parseCategory(params.type) || (params.mode === "anime" ? "anime" : params.mode === "airing" ? "tv" : "movie");
   const type = selected === "anime" ? params.format === "movie" ? "movie" : "tv" : selected;
-  const options = selected === "anime" ? [...modes, ["seasonal", "This season"]] : modes;
-  const mode = params.mode === "airing" ? "upcoming" : options.some(([key]) => key === params.mode) ? params.mode! : "popular";
+  const options = [...modes, ...(type === "tv" ? [["airing", "Airing now"]] : []), ...(selected === "anime" ? [["seasonal", "This season"]] : [])];
+  const mode = options.find(([key]) => key === params.mode)?.[0] ?? "popular";
   const genre = number(params.genre, 1, 99999);
   const year = number(params.year, 1870, 2100);
   const rating = number(params.rating, 1, 10);

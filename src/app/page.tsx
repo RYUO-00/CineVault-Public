@@ -24,7 +24,7 @@ export default async function Home() {
 
 function PublicIndex() {
   const feature = featured[0];
-  return <div className="archive-feature">
+  return <section className="archive-feature cinema-home-feature">
     <div className="archive-feature-copy">
       <h1>A place for everything you watch.</h1>
       <p>Keep a library of films, TV series and anime. Track episodes, record rewatches and remember what you loved.</p>
@@ -38,7 +38,7 @@ function PublicIndex() {
       </picture>
       <figcaption><Link href={mediaHref(feature)}>{feature.title} <span>{yearOf(feature.date)}</span><ArrowUpRight size={16} /></Link></figcaption>
     </figure>
-  </div>;
+  </section>;
 }
 
 function TitleIndex({ heading, href, titles }: { heading: string; href: string; titles: Title[] }) {
@@ -94,6 +94,7 @@ async function PersonalIndex() {
     return next ? { entry, next } : null;
   }))]);
   const returning = newEpisodes.filter(item => item !== null);
+  const releaseQueue = (upcoming.data || []) as LibraryEntry[];
   return <>
     {[watching, recent, upcoming, favorites, collections].some(result => result.error) && <p className="form-error">Some parts of your archive are temporarily unavailable.</p>}
     {ongoing.length > 0 && <section className="archive-index-section">
@@ -112,7 +113,12 @@ async function PersonalIndex() {
       </Link>)}</div>
     </section>}
     <TitleIndex heading="Recently watched" href="/diary" titles={viewed} />
-    <TitleIndex heading="Upcoming on your watchlist" href="/watchlist" titles={((upcoming.data || []) as LibraryEntry[]).map(item => item.media)} />
+    {!!releaseQueue.length && <section className="archive-index-section">
+      <div className="section-heading"><h2>Upcoming on your watchlist</h2><Link className="text-link" href="/watchlist?calendar=1">Release calendar <ArrowRight size={16} /></Link></div>
+      <ol className="release-agenda">{releaseQueue.map(({ media }) => <li key={mediaKey(media)}><Link href={mediaHref(media)}>
+        <Artwork path={media.poster} sizes="42px" /><span><strong>{media.title}</strong><small>{categoryLabel(categoryOf(media))}</small></span><time dateTime={media.date}>{media.date}</time><ArrowUpRight size={17} />
+      </Link></li>)}</ol>
+    </section>}
     <TitleIndex heading="Favorites" href="/library?favorite=1" titles={((favorites.data || []) as LibraryEntry[]).map(item => item.media)} />
     {seed && <TitleIndex heading={"Related to " + seed.title} href={mediaHref(seed) + "#related"} titles={recommendations} />}
     {!!collections.data?.length && <section className="archive-index-section"><h2>Your collections</h2><div className="home-index">{collections.data.map(collection => <Link key={collection.id} href={"/collections/" + collection.id}>{collection.name}<ArrowUpRight size={17} /></Link>)}</div></section>}

@@ -3,6 +3,7 @@ import Form from "next/form";
 import { notFound } from "next/navigation";
 import { Clapperboard, Play, Star } from "lucide-react";
 import { Artwork } from "@/components/artwork";
+import { ArtworkTint } from "@/components/artwork-tint";
 import { Episodes } from "@/components/episodes";
 import { Tracking } from "@/components/tracking";
 import { Poster } from "@/components/poster";
@@ -40,6 +41,7 @@ export default async function TitlePage({ params, searchParams }: Props) {
   const seen = new Set(state.progress.filter(item => item.season_number !== 0).map(item => item.season_number + ":" + item.episode_number));
   const availableCount = detail.episodeCount;
   return <div className={"page-stack archive-detail archive-detail-" + category}>
+    <ArtworkTint path={detail.backdrop} />
     <section className="detail-hero">
       <Artwork kind="backdrop" path={detail.backdrop} eager className="detail-backdrop" />
       <div className="detail-shade" />
@@ -54,6 +56,7 @@ export default async function TitlePage({ params, searchParams }: Props) {
             {detail.runtime && <span>{formatRuntime(detail.runtime)}</span>}
             {detail.status && <span>{detail.status}</span>}
             {detail.score && <span><Star size={14} />{detail.score.toFixed(1)} TMDB rating</span>}
+            {state.entry?.rating != null && <span>Your rating {state.entry.rating}/10</span>}
           </div>
           {detail.genres.length > 0 && <div className="genre-links">{detail.genres.map(id => genres[id] && <Link key={id} href={"/browse/" + category + "?genre=" + id}>{genres[id]}</Link>)}</div>}
           {detail.overview && <p className="detail-overview">{detail.overview}</p>}

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import Form from "next/form";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { Bookmark, LibraryBig } from "lucide-react";
 import { Artwork } from "./artwork";
 import { CategoryNav } from "./category-nav";
 import { Poster } from "./poster";
 import { QuickActions } from "./library-actions";
+import { LibraryFilters, LibrarySelection } from "./library-interactions";
 import { categoryLabel, categoryOf, mediaHref, mediaKey, parseCategory, statusLabels, statuses, today, yearOf } from "@/lib/media";
 import { type LibraryEntry, requireIdentity } from "@/lib/private";
 import { bulkLibrary, saveLibraryLayout } from "@/app/library/actions";
@@ -24,7 +25,7 @@ export async function LibraryPage({ searchParams, watchlist = false }: { searchP
   const { db, userId } = await requireIdentity(next);
   const [profile, collections] = await Promise.all([
     db.from("profiles").select("library_view,library_sort,library_density").eq("user_id", userId).maybeSingle(),
-    watchlist ? { data: [] } : db.from("collections").select("id,name").eq("user_id", userId).order("name").limit(100),
+    db.from("collections").select("id,name").eq("user_id", userId).order("name").limit(100),
   ]);
   const sortList = Object.entries(sortFields).filter(([key]) => watchlist || key !== "priority");
   const sort = sortList.some(([key]) => key === params.sort) ? params.sort as keyof typeof sortFields : watchlist ? "priority" : (profile.data?.library_sort as keyof typeof sortFields | undefined) || "added";
@@ -51,23 +52,24 @@ export async function LibraryPage({ searchParams, watchlist = false }: { searchP
   const pages = Math.max(1, Math.ceil((count || 0) / size));
   const url = (changes: Record<string, string>) => path + "?" + new URLSearchParams({ q, type, format, status: status || "", progress: unknown ? "unknown" : "", favorite: favorite ? "1" : "", sort, view, density, ...changes }).toString();
   const heading = watchlist ? "Watchlist" : favorite ? "Favorites" : "My library";
-  return <div className="page-stack">
-    <header className="page-heading archive-intro"><h1>{heading}</h1><div className="action-row">{watchlist ? <Link href={url({ calendar: params.calendar === "1" ? "" : "1" })} className="secondary-button">{params.calendar === "1" ? "Show watchlist" : "Release calendar"}</Link> : favorite ? <Link href="/library" className="secondary-button">All library titles</Link> : <Link href={url({ favorite: "1" })} className="secondary-button">Favorites</Link>}</div></header>
+  return <div className="library-workspace page-stack">
+    <header className="page-heading archive-intro"><div><h1>{heading}</h1>{!error && params.calendar !== "1" && <p className="library-count">{count?.toLocaleString()} {count === 1 ? "title" : "titles"}</p>}</div><div className="action-row">{watchlist ? <Link href={url({ calendar: params.calendar === "1" ? "" : "1" })} className="secondary-button">{params.calendar === "1" ? "Show watchlist" : "Release calendar"}</Link> : favorite ? <Link href="/library" className="secondary-button">All library titles</Link> : <Link href={url({ favorite: "1" })} className="secondary-button">Favorites</Link>}</div></header>
     <CategoryNav value={type} all href={key => url({ type: key, format: "", calendar: params.calendar || "" })} />
     {watchlist && params.calendar === "1" ? <ReleaseCalendar category={type} /> : <>
-    <Form action={path} className="filter-form" key={url({})}>
+    <LibraryFilters path={path}>
       <input type="hidden" name="type" value={type} />
-      <label>{watchlist ? "Search watchlist" : "Search library"}<input type="search" name="q" defaultValue={q} maxLength={100} placeholder="Title or original title" /></label>
+      <label className="library-search"><Search size={18} aria-hidden /><span className="sr-only">{watchlist ? "Search watchlist" : "Search library"}</span><input key={q} type="search" name="q" defaultValue={q} maxLength={100} placeholder="Search titles" /><button className="quiet-button" type="submit">Search</button></label>
       {type === "anime" && <label>Format<select name="format" defaultValue={format}><option value="">Films and series</option><option value="movie">Anime films</option><option value="tv">Anime series</option></select></label>}
       {!watchlist && <label>Status<select name="status" defaultValue={status || ""}><option value="">All statuses</option>{statuses.filter(key => key !== "watchlist").map(key => <option key={key} value={key}>{key === "completed" && type === "movie" ? "Watched" : statusLabels[key]}</option>)}</select></label>}
       <label>Sort<select name="sort" defaultValue={sort}>{sortList.map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <details className="library-filter-tray"><summary><SlidersHorizontal size={16} /> More filters</summary><div className="library-filter-options">
       <label>View<select name="view" defaultValue={view}><option value="grid">Poster grid</option><option value="list">Compact list</option></select></label>
       <label>Density<select name="density" defaultValue={density}><option value="comfortable">Comfortable</option><option value="dense">Dense</option></select></label>
       {!watchlist && <label className="checkbox-label"><input type="checkbox" name="favorite" value="1" defaultChecked={favorite} />Favorites only</label>}
       {!watchlist && type !== "movie" && <label className="checkbox-label"><input type="checkbox" name="progress" value="unknown" defaultChecked={unknown} />Series without logged viewings</label>}
-      <button className="primary-button">Apply filters</button>
-      <Link href={type ? path + "?type=" + type : path} className="quiet-button">Reset filters</Link>
-    </Form>
+
+      <Link href={type ? path + "?type=" + type : path} className="quiet-button">Reset filters</Link></div></details>
+    </LibraryFilters>
     {!watchlist && (params.view || params.density || params.sort) && <form action={saveLibraryLayout} className="action-row">
       <input type="hidden" name="view" value={view} /><input type="hidden" name="density" value={density} /><input type="hidden" name="sort" value={sort} /><input type="hidden" name="next" value={url({ page: String(page) })} />
       <button className="quiet-button">Save as default layout</button>
@@ -75,25 +77,23 @@ export async function LibraryPage({ searchParams, watchlist = false }: { searchP
     {params.notice && <p role="status" className={["updated", "saved"].includes(params.notice) ? "form-success" : "form-error"}>{params.notice === "updated" ? "Selected titles updated." : params.notice === "saved" ? "Library preferences saved." : params.notice === "select" ? "Select titles and choose an action." : "Could not save the changes."}</p>}
     {error ? <div className="empty-state"><h2>Could not load your {watchlist ? "watchlist" : "library"}</h2><a className="secondary-button" href={url({ page: String(page) })}>Try again</a></div> : !items.length ?
       <div className="empty-state">{watchlist ? <Bookmark size={29} /> : <LibraryBig size={29} />}<h2>{q || type || favorite || status ? "No matching titles" : "Nothing here yet"}</h2><Link href={type ? "/browse/" + type : "/discover"} className="primary-button">Browse titles</Link></div> :
-      <section className="content-section">
-        <div className="section-heading"><h2>{count?.toLocaleString()} {count === 1 ? "title" : "titles"}</h2>{[q, status && statusLabels[status], favorite && "Favorites", format && (format === "tv" ? "Series" : "Films")].filter(Boolean).length > 0 && <p>{[q, status && statusLabels[status], favorite && "Favorites", format && (format === "tv" ? "Series" : "Films")].filter(Boolean).join(" · ")}</p>}</div>
-        {!watchlist && <details className="archive-filters"><summary>Edit selected titles</summary><form id="bulk-selection" action={bulkLibrary} className="inline-form">
+      <LibrarySelection resetKey={url({ page: String(page) })} bulk={!watchlist && <form id="bulk-selection" action={bulkLibrary} className="inline-form">
           <input type="hidden" name="next" value={url({ page: String(page) })} />
           <label>Change status<select name="status" defaultValue=""><option value="">Keep status</option>{["watching","on_hold","dropped"].map(key => <option value={key} key={key}>{statusLabels[key as keyof typeof statusLabels]}</option>)}<option value="clear">Clear status</option></select></label>
           {!!collections.data?.length && <label>Add to collection<select name="collection"><option value="">Choose a collection</option>{collections.data.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
           <button className="secondary-button">Update selection</button>
-        </form></details>}
+        </form>}>
         <div className={(view === "grid" ? "poster-grid" : "library-list") + (density === "dense" ? " library-dense" : "")}>
           {items.map(item => <article key={mediaKey(item.media)} className={view === "grid" ? "library-tile" : "library-row"}>
-            {view === "grid" ? <Poster title={item.media} animeOverride={item.anime_override} /> : <Link href={mediaHref(item.media)} className="library-title" prefetch={false}><Artwork path={item.media.poster} sizes="42px" /><span><strong>{item.media.title}</strong><small>{[categoryLabel(categoryOf(item.media, item.anime_override)), yearOf(item.media.date), item.status && item.status !== "watchlist" && (item.status === "completed" && item.media_type === "movie" ? "Watched" : statusLabels[item.status]), item.rating && item.rating + "/10"].filter(Boolean).join(" / ")}</small></span></Link>}
-            {view === "grid" && <small className="muted">{[item.status === "completed" && item.media_type === "movie" ? "Watched" : item.status && item.status !== "watchlist" ? statusLabels[item.status] : "", item.rating && item.rating + "/10"].filter(Boolean).join(" · ")}</small>}
-            {item.media_type === "tv" && !item.last_watched_at && <small className="muted">No episode progress logged</small>}
+            {view === "grid" ? <Poster title={item.media} animeOverride={item.anime_override} /> : <Link href={mediaHref(item.media)} className="library-title" prefetch={false}><Artwork path={item.media.poster} sizes="42px" /><span><strong>{item.media.title}</strong><small>{[categoryLabel(categoryOf(item.media, item.anime_override)), yearOf(item.media.date)].filter(Boolean).join(" / ")}</small></span></Link>}
             {watchlist && <small className="muted">{item.media.date ? (item.media.date >= today() ? "Upcoming · " : "Released · ") + item.media.date : "Release date unknown"}</small>}
-            <QuickActions title={item.media} watchlist={watchlist} priority={item.priority} favorite={item.favorite} />
-            {!watchlist && <label className="checkbox-label"><input type="checkbox" form="bulk-selection" name="selection" value={mediaKey(item.media)} />Select<span className="sr-only"> {item.media.title}</span></label>}
+            <QuickActions title={{ id: item.tmdb_id, title: item.media.title, type: item.media_type }} watchlist={watchlist} collections={collections.data || []} state={{
+              status: item.status, priority: item.priority, rating: item.rating, favorite: item.favorite, saved: item.watchlisted ?? item.status === "watchlist",
+            }} />
+            {!watchlist && <label className="card-selection"><input type="checkbox" form="bulk-selection" name="selection" value={mediaKey(item.media)} /><span className="sr-only">Select {item.media.title}</span></label>}
           </article>)}
         </div>
-      </section>}
+      </LibrarySelection>}
     {pages > 1 && <nav className="pagination" aria-label="Library pages">{page > 1 && <Link className="secondary-button" href={url({ page: String(page - 1) })}>Previous</Link>}<span>Page {page} of {pages}</span>{page < pages && <Link className="secondary-button" href={url({ page: String(page + 1) })}>Next</Link>}</nav>}
     </>}
   </div>;
