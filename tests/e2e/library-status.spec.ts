@@ -77,10 +77,12 @@ test("library status updates immediately, persists and rolls back on failure", a
     try {
       const page = await context.newPage();
       await signIn(page, baseURL!);
+      const grid = page.locator(".poster-grid").filter({ has: page.locator(".library-tile") });
+      await expect(grid).toBeVisible();
       const grids = new Map<number, number>();
       for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [360, 800], [390, 844], [430, 932], [768, 1024], [1024, 768]]) {
         await page.setViewportSize({ width, height });
-        const layout = await page.locator(".poster-grid").evaluate(grid => ({
+        const layout = await grid.evaluate(grid => ({
           overflow: document.documentElement.scrollWidth > innerWidth,
           columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
         }));

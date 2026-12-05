@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Form from "next/form";
+import { redirect } from "next/navigation";
 import { ArrowUpRight, Compass } from "lucide-react";
 import { CategoryNav } from "./category-nav";
 import { PosterGrid } from "./poster";
@@ -32,6 +33,7 @@ export async function Catalog({ searchParams, category }: { searchParams: Promis
     ...(genre ? { genre: String(genre) } : {}), ...(year ? { year: String(year) } : {}), ...(rating ? { rating: String(rating) } : {}),
     ...(language ? { language } : {}), ...(country ? { country } : {}), ...(sort ? { sort } : {}), ...(hideWatched ? { hide: "1" } : {}), ...changes,
   }).toString();
+  if (params.mode === "airing" && type === "movie") redirect(url({ ...(page > 1 ? { page: String(page) } : {}) }));
   const response = await getDiscovery({ type, mode, category: selected, genre, year, rating, language, country, region: settings?.region, sort, page }).catch(() => null);
   const result = response ?? { items: [], pages: 0, live: true };
   let items = result.items;
@@ -50,7 +52,7 @@ export async function Catalog({ searchParams, category }: { searchParams: Promis
     </header>
     {!category && <CategoryNav value={selected} href={key => "/discover?type=" + key} />}
     <nav className="filter-tabs" aria-label="Discovery categories">{options.map(([key, label]) => <Link href={url({ mode: key })} key={key} aria-current={mode === key ? "page" : undefined}>{label}</Link>)}</nav>
-    {selected === "anime" && <nav className="archive-tabs" aria-label="Anime format"><Link href={url({ format: "tv" })} aria-current={type === "tv" ? "page" : undefined}>Anime series</Link><Link href={url({ format: "movie" })} aria-current={type === "movie" ? "page" : undefined}>Anime films</Link></nav>}
+    {selected === "anime" && <nav className="archive-tabs" aria-label="Anime format"><Link href={url({ format: "tv" })} aria-current={type === "tv" ? "page" : undefined}>Anime series</Link><Link href={url({ format: "movie", mode: mode === "airing" ? "popular" : mode })} aria-current={type === "movie" ? "page" : undefined}>Anime films</Link></nav>}
     <details className="archive-filters">
       <summary>Filters{[genre, year, rating, language, country, sort, hideWatched].filter(Boolean).length ? " · " + [genre, year, rating, language, country, sort, hideWatched].filter(Boolean).length + " active" : ""}</summary>
       <Form action={path} className="filter-form" key={url({})}>

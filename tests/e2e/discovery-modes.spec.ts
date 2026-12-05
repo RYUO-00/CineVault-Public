@@ -12,6 +12,7 @@ for (const sample of [
     const navigation = page.getByRole("navigation", { name: "Discovery categories" });
     await expect(navigation.getByRole("link", { name: sample.selected, exact: true })).toHaveAttribute("aria-current", "page");
     await expect(navigation.getByRole("link", { name: "Airing now", exact: true })).toHaveCount(sample.airing ? 1 : 0);
+    if (!sample.airing && sample.path.includes("mode=airing")) await expect(page).toHaveURL(/mode=popular/);
     const cards = page.locator(".poster-grid .poster-card");
     for (const href of await cards.evaluateAll(links => links.map(link => link.getAttribute("href")))) expect(href).toMatch(new RegExp("^/title/" + sample.kind + "/"));
     if (sample.path.startsWith("/browse")) await expect(page.getByRole("heading", { name: sample.section, level: 1 })).toBeVisible();

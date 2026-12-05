@@ -626,3 +626,7 @@ summary { cursor: pointer; }
   .cinema-shell .detail-backdrop { inset:0 0 auto; height:min(410px,95vw); mask-image:linear-gradient(#000 62%,transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .cinema-shell *, .cinema-shell *::before, .cinema-shell *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+@media (max-width: 430px) {
+  .cinema-shell .poster-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cinema-shell .poster-grid.library-dense { grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),1fr)); }
+}
