@@ -91,6 +91,8 @@ test("library status updates immediately, persists and rolls back on failure", a
       }
       expect(grids.get(2560)!).toBeGreaterThan(grids.get(1280)!);
       expect(grids.get(360)).toBe(2);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await screenshot(page, "library-after-mobile");
       await page.setViewportSize({ width: 1440, height: 900 });
       await screenshot(page, "library-after-desktop");
       const status = (value: string) => page.getByRole("button", { name: "Severance status: " + value, exact: true });
@@ -135,7 +137,6 @@ test("library status updates immediately, persists and rolls back on failure", a
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
       await page.setViewportSize({ width: 390, height: 844 });
-      await screenshot(page, "library-after-mobile");
       await page.route("**/library*", async route => {
         if (route.request().method() === "POST" && route.request().headers()["next-action"]) return route.abort();
         return route.continue();

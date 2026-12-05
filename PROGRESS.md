@@ -64,3 +64,10 @@
 - Confirmed-account tests covered login and persistence. A new signup confirmation and password reset through the inbox were not verified.
 - Regional release calendars remain dependent on available TMDB dates. Older saved rows can have unknown runtime. Upcoming episode lookup checks up to 16 tracked or saved series per view.
 - Personal correction applies to classification. Exact TMDB replacements for ambiguous imported records still need manual review.
+
+
+## December 5 cinema workspace
+
+- Replaced the centered archive shell with a desktop sidebar, fluid content pane, and mobile navigation. Rebuilt the library toolbar and card interactions, integrated detail artwork into the page background, and made viewing status visible and optimistic.
+- Reproduced the production status defect in a separate QA account. The closed dropdown was always controlled by the empty placeholder value. The new card persists status and restores the previous value when a save fails.
+- The protected Vercel preview is ready for review. See the [browser verification and screenshots](docs/qa/cinema/README.md) and the [design direction](docs/design-direction.md).

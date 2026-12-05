@@ -8,7 +8,7 @@ for (const sample of [
   { path: "/browse/anime?format=tv&mode=airing", section: "Anime", selected: "Airing now", kind: "tv", airing: true },
 ]) {
   test("keeps the selected media type for " + sample.path, async ({ page }) => {
-    await page.goto(sample.path);
+    await page.goto(sample.path, { waitUntil: "domcontentloaded" });
     const navigation = page.getByRole("navigation", { name: "Discovery categories" });
     await expect(navigation.getByRole("link", { name: sample.selected, exact: true })).toHaveAttribute("aria-current", "page");
     await expect(navigation.getByRole("link", { name: "Airing now", exact: true })).toHaveCount(sample.airing ? 1 : 0);
