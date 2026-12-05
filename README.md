@@ -1,8 +1,36 @@
-# CineVault
+<p align="center">
+  <img src="public/brand-mark.svg" alt="" width="78" height="78">
+</p>
 
-CineVault is a responsive personal movie and TV tracker. Browse TMDB, build a watchlist, track episodes, and keep a private diary, ratings and collections.
+<h1 align="center">CineVault</h1>
 
-[Open CineVault](https://cinevault-three-delta.vercel.app)
+<p align="center">A cozy place to keep track of movie nights, TV episodes, and the stories you want to watch next.</p>
+
+<p align="center">
+  <a href="https://cinevault-three-delta.vercel.app/">Open CineVault</a> ·
+  <a href="https://github.com/RYUO-00/CineVault/releases">Releases</a> ·
+  <a href="docs/qa/stubs-tonight/README.md">Screenshot gallery</a>
+</p>
+
+<p align="center">
+  <a href="docs/qa/home-desktop.png"><img src="docs/qa/home-desktop.png" alt="CineVault's desktop home with a featured film and trending movie posters" width="920"></a>
+</p>
+
+## What’s inside
+
+- **Tonight** picks up to three titles based on your time, mood, company, and preferred format. It starts with your watchlist.
+- **Up Next** shows your next unwatched episode and tracks new air dates for series in your library.
+- **Ticket Stubs** turns your watch diary into a wall of collectible tickets. Share an image with notes included only when you choose.
+- **Your library** keeps your watchlist, episode progress, ratings, favorites, and collections together.
+
+## A look around
+
+<p align="center">
+  <a href="docs/qa/stubs-tonight/diary-after-desktop.png"><img src="docs/qa/stubs-tonight/diary-after-desktop.png" alt="Watch diary with a ticket stub on desktop" width="525"></a>
+  <a href="docs/qa/stubs-tonight/printed-ticket-after-mobile.png"><img src="docs/qa/stubs-tonight/printed-ticket-after-mobile.png" alt="A newly printed ticket stub in the mobile log dialog" width="205"></a>
+</p>
+
+[Desktop diary](docs/qa/stubs-tonight/diary-after-desktop.png) · [Mobile ticket](docs/qa/stubs-tonight/printed-ticket-after-mobile.png) · [Tonight on mobile](docs/qa/stubs-tonight/tonight-after-mobile.png)
 
 ## Run locally
 
