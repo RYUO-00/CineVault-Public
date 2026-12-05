@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="ticket" x1="4" y1="6" x2="45" y2="43" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe2af"/>
+      <stop offset=".58" stop-color="#ff957e"/>
+      <stop offset="1" stop-color="#d975b2"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ticket)" d="M12 5h24a8 8 0 0 1 8 8v6a5 5 0 0 0 0 10v6a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8v-6a5 5 0 0 0 0-10v-6a8 8 0 0 1 8-8Z"/>
+  <circle cx="24" cy="24" r="11.5" fill="none" stroke="#351b2c" stroke-width="1.9" stroke-dasharray="49 23" transform="rotate(-19 24 24)"/>
+  <path fill="#351b2c" d="M21 19a1.1 1.1 0 0 0-1.65.96v8.08A1.1 1.1 0 0 0 21 29l7-4.04a1.1 1.1 0 0 0 0-1.92Z"/>
+  <path d="M31.7 13.1v4m-2-2h4" stroke="#351b2c" stroke-linecap="round" stroke-width="1.45"/>
+</svg>

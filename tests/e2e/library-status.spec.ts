@@ -8,6 +8,7 @@ const email = process.env.CINEVAULT_QA_EMAIL_2;
 const password = process.env.CINEVAULT_QA_PASSWORD_2;
 const personalHash = process.env.CINEVAULT_STATUS_PERSONAL_HASH;
 const capture = process.env.CINEVAULT_CAPTURE_CINEMA === "1";
+const captureCozy = process.env.CINEVAULT_CAPTURE_COZY === "1";
 const fixtureIds = [95396, 693134, 872585, 100088, 157336, 106379, 129, 414906];
 const fixtureNote = "CineVault browser test fixture " + Date.now();
 
@@ -34,8 +35,30 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({ path: "docs/qa/cinema/" + name + ".png", animations: "disabled" });
 }
 
+async function captureLibrary(page: Page, origin: string) {
+  for (const [suffix, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [name, path, selector] of [
+      ["library", "/library?view=grid", ".poster-grid"],
+      ["library-list", "/library?view=list", ".library-list"],
+      ["watchlist", "/watchlist", ".library-list"],
+      ["empty-state", "/library?q=CineVault-QA-no-match", ".empty-state"],
+    ]) {
+      await page.goto(origin + path);
+      await page.locator(selector).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator(selector + " img").evaluateAll(images => Promise.race([
+        Promise.all(images.filter(image => image.getBoundingClientRect().top < innerHeight).map(image => (image as HTMLImageElement).decode().catch(() => {}))),
+        new Promise(resolve => setTimeout(resolve, 3500)),
+      ]));
+      await page.screenshot({ path: "docs/qa/" + name + "-" + suffix + ".png", animations: "disabled" });
+    }
+  }
+  await page.goto(origin + "/library");
+}
+
 test("library status updates immediately, persists and rolls back on failure", async ({ browser, baseURL }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(captureCozy ? 420_000 : 240_000);
   const emailHash = createHash("md5").update(email!.trim().toLowerCase()).digest("hex");
   if (!/^[a-f0-9]{32}$/.test(personalHash!) || emailHash === personalHash) throw new Error("A separate QA account is required.");
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
@@ -50,7 +73,7 @@ test("library status updates immediately, persists and rolls back on failure", a
     const media = curated.find(title => title.id === id);
     if (!media) throw new Error("The curated QA fixture is missing.");
     return { user_id: userId, media_type: media.type, tmdb_id: media.id, status: index === 0 ? "completed" : null,
-      watchlisted: index === 0, notes: fixtureNote, media };
+      watchlisted: index === 0 || (captureCozy && index < 4), notes: fixtureNote, media };
   });
   const seeded = await db.from("library").insert(fixture);
   if (seeded.error) throw new Error("QA fixtures could not be saved.");
@@ -77,6 +100,7 @@ test("library status updates immediately, persists and rolls back on failure", a
     try {
       const page = await context.newPage();
       await signIn(page, baseURL!);
+      if (captureCozy) await captureLibrary(page, baseURL!);
       const grid = page.locator(".poster-grid").filter({ has: page.locator(".library-tile") });
       await expect(grid).toBeVisible();
       const grids = new Map<number, number>();

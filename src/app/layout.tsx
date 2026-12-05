@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/geist";
-import "@fontsource/barlow-condensed/700.css";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "./globals.css";
 import { Shell } from "@/components/shell";
 import { ServiceWorker } from "@/components/service-worker";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: brand.description,
   appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { themeColor: "#10141d", colorScheme: "dark", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#14111c", colorScheme: "dark", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [{ userId }, settings] = await Promise.all([identity(), profile()]);

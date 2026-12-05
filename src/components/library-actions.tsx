@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, Check, ChevronDown, Ellipsis, Heart, RotateCcw, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, Ellipsis, Eye, Heart, RotateCcw, Star, X } from "lucide-react";
 import { updateTracking, type TrackingAction } from "@/app/title/actions";
 import { statusLabels, type Title, type Status } from "@/lib/media";
 
@@ -13,9 +13,10 @@ function labelFor(status: Status | null, type: Title["type"]) {
 
 type ItemState = { status: Status | null; favorite: boolean; priority: number; rating: number | null; saved: boolean };
 
-export function QuickActions({ title, watchlist, state, collections }: {
+export function QuickActions({ title, watchlist, state, collections, poster }: {
   title: Pick<Title, "id" | "title" | "type">;
   watchlist: boolean;
+  poster: boolean;
   state: ItemState;
   collections: { id: string; name: string }[];
 }) {
@@ -69,12 +70,19 @@ export function QuickActions({ title, watchlist, state, collections }: {
   }
 
   const options: Status[] = title.type === "movie" ? ["completed", "on_hold", "dropped"] : ["watching", "completed", "on_hold", "dropped"];
+  const badge = shown.status === "completed" ? { Icon: Check, style: "badge-done", label: labelFor(shown.status, title.type) }
+    : shown.status === "watching" ? { Icon: Eye, style: "badge-current", label: "Watching" }
+    : shown.saved ? { Icon: Bookmark, style: "", label: "On watchlist" } : null;
   return <div className="library-card-actions">
+    {poster && (badge || shown.rating !== null) && <div className="overlay-badges">
+      {badge && <span className={badge.style} title={badge.label}><badge.Icon size={14} aria-hidden /><span className="sr-only">{badge.label}</span></span>}
+      {shown.rating !== null && <span aria-label={"Personal rating " + shown.rating + " out of 10"}><Star size={12} fill="currentColor" aria-hidden />{shown.rating}</span>}
+    </div>}
     <button type="button" className="status-chip" aria-haspopup="dialog" aria-label={title.title + " status: " + labelFor(shown.status, title.type)}
       aria-busy={pending} disabled={pending} onClick={() => open("status")}><span className={"status-dot status-" + (shown.status ?? "none")} />{labelFor(shown.status, title.type)}<ChevronDown size={13} aria-hidden /></button>
     <button type="button" className="card-menu-button" aria-haspopup="dialog" aria-label={"Actions for " + title.title} disabled={pending}
       onClick={() => open("actions")}><Ellipsis size={19} /></button>
-    {shown.rating !== null && <small className="card-rating" aria-label={"Personal rating " + shown.rating + " out of 10"}>★ {shown.rating}</small>}
+    {!poster && shown.rating !== null && <small className="card-rating" aria-label={"Personal rating " + shown.rating + " out of 10"}>★ {shown.rating}</small>}
     {shown.favorite && <Heart className="card-loved" size={12} fill="currentColor" aria-label="Favorite" />}
     {message && <small className={message.error ? "card-error" : "sr-only"} role={message.error ? "alert" : "status"}>{message.text}</small>}
     <dialog ref={dialog} className="card-sheet" aria-label={(panel === "status" ? "Status for " : "Actions for ") + title.title}
@@ -82,6 +90,10 @@ export function QuickActions({ title, watchlist, state, collections }: {
       <div className="card-sheet-content">
         <header><div><strong>{title.title}</strong><small>{panel === "status" ? "Viewing status" : "Library actions"}</small></div><button type="button" className="icon-button" aria-label="Close title actions" onClick={() => dialog.current?.close()}><X size={19} /></button></header>
         {panel === "status" ? <div className="card-menu-options">
+          <button type="button" aria-pressed={shown.saved} onClick={() => {
+            dialog.current?.close();
+            change({ action: "watchlist", saved: !shown.saved }, { saved: !shown.saved }, shown.saved ? "Removed from watchlist." : "Added to watchlist.");
+          }}><Bookmark size={16} aria-hidden /><span>Want to watch</span>{shown.saved && <Check size={17} aria-hidden />}</button>
           {[...options, null].map(value => <button type="button" key={value ?? "clear"} aria-pressed={value === shown.status}
             onClick={() => selectStatus(value)}><span>{value ? labelFor(value, title.type) : "Clear status"}</span>{value === shown.status && <Check size={17} />}</button>)}
         </div> : <div className="card-menu-options">

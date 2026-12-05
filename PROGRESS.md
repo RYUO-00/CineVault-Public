@@ -1,5 +1,14 @@
 # Project status
 
+## Cozy Cinema release
+
+- The redesign was reviewed locally before the production release. The home uses live TMDB shelves and a labelled starter catalog fallback, with a bundled lead image for the featured carousel.
+- The shared theme uses warm aubergine, peach and lavender with Geist and Bricolage Grotesque. Mint marks completed items. The library keeps separate watchlist and viewing status controls and uses logged regular-season episodes for progress.
+- The refreshed [browser captures](docs/qa/README.md) cover nine screens at 1440 and 390 pixels. Text and action contrast was sampled on the new surfaces, and the artwork scrims and both viewport sizes were visually reviewed.
+- Lint, TypeScript, all 11 unit tests and the local optimized build passed. Playwright verified public discovery, live search, keyboard and touch workflows, install icons and the offline fallback. The guarded library test passed optimistic updates, persisted status and rollback. The signed-out home also showed its three labelled starter shelves when run without a TMDB token.
+- The existing authentication suite requires two dedicated, empty QA accounts. This environment has one eligible account, which is used by the guarded library test. The personal account is excluded.
+- Live TMDB connectivity was intermittent during the development-server browser run, including upstream connection resets and a local search response of 503. Live search passed on retry against the local optimized build. Production performance and a full accessibility audit were outside this local verification.
+
 ## Implemented
 
 - Responsive Next.js interface for home, search, discovery, movie and series details, library, watchlist, diary, collections, import and export, statistics, profile, and account screens.

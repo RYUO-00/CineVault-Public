@@ -21,7 +21,7 @@ test("desktop archive, live movie and TV search, discovery pagination and missin
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "A place for everything you watch.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dune: Part Two", level: 1 })).toBeVisible();
   const destinations = page.getByRole("navigation", { name: "Media destinations" });
   await expect(destinations.getByRole("link", { name: "Movies", exact: true })).toBeVisible();
   await expect(destinations.getByRole("link", { name: "TV Series", exact: true })).toBeVisible();
@@ -39,8 +39,10 @@ test("desktop archive, live movie and TV search, discovery pagination and missin
   await page.locator('.search-result[href="/title/tv/95396"]').click();
   await expect(page).toHaveURL(/\/title\/tv\/95396/);
   await expect(page.getByRole("heading", { name: "Episodes", exact: true })).toBeVisible();
-  await page.goto("/discover?mode=anime&type=tv");
-  await expect(page.getByRole("navigation", { name: "Filter by media" }).getByRole("link", { name: "Anime", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/discover");
+  const anime = page.getByRole("navigation", { name: "Filter by media" }).getByRole("link", { name: "Anime", exact: true });
+  await anime.click();
+  await expect(anime).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Next", exact: true }).click();
   await expect(page.getByText(/Page 2 of/)).toBeVisible();
   await page.goto("/title/movie/2147483647");
@@ -56,7 +58,7 @@ test("all requested widths fit and touch navigation opens search", async ({ brow
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth,
-      headlineFits: [...document.querySelectorAll<HTMLElement>(".archive-feature h1")].every(heading => heading.scrollWidth <= heading.clientWidth + 1),
+      headlineFits: [...document.querySelectorAll<HTMLElement>(".hero h1")].every(heading => heading.scrollWidth <= heading.clientWidth + 1),
     }));
     expect(dimensions.document, "overflow at " + width).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.headlineFits, "clipped headline at " + width).toBe(true);
@@ -75,6 +77,7 @@ test("all requested widths fit and touch navigation opens search", async ({ brow
 test("search failure and no results are recoverable", async ({ page }) => {
   await page.goto("/");
   await page.route("**/api/search?q=unavailable&*", route => route.fulfill({ status: 503, json: { error: "Search is temporarily unavailable. Try again shortly." } }));
+  await page.route("**/api/search?q=zzzzzxzzyxyzzxx&*", route => route.fulfill({ json: { items: [] } }));
   await page.getByRole("button", { name: "Search movies and TV" }).click();
   const query = page.getByRole("searchbox", { name: "Search by title" });
   await query.fill("unavailable");
@@ -86,14 +89,16 @@ test("search failure and no results are recoverable", async ({ page }) => {
 });
 
 test("captures representative desktop and mobile screens", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   test.skip(!process.env.CINEVAULT_CAPTURE, "Opt in to writing deliverable screenshots.");
   await mkdir("docs/qa", { recursive: true });
   for (const [suffix, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
-    for (const [name, path] of [["home", "/"], ["discover", "/discover"], ["movie", "/title/movie/693134"], ["series", "/title/tv/95396"], ["account", "/account"]]) {
+    for (const [name, path] of [["home", "/"], ["discover", "/discover"], ["movie", "/title/movie/693134"], ["series", "/title/tv/95396"]]) {
       await page.goto(path);
       await page.locator("main h1").first().waitFor();
+      if (name === "home") await page.getByRole("heading", { name: "Trending movies" }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
       await page.locator("main img").evaluateAll(async images => {
         const visible = images.filter(img => {
           const rect = img.getBoundingClientRect();
@@ -106,5 +111,14 @@ test("captures representative desktop and mobile screens", async ({ page }) => {
       });
       await page.screenshot({ path: "docs/qa/" + name + "-" + suffix + ".png", animations: "disabled", timeout: 25_000 });
     }
+    await page.getByRole("button", { name: "Search movies and TV" }).click();
+    await page.getByRole("searchbox", { name: "Search by title" }).fill("Dune");
+    await page.locator(".search-result").first().waitFor();
+    await page.locator(".search-result img").evaluateAll(images => Promise.race([
+      Promise.all(images.filter(image => image.getBoundingClientRect().top < innerHeight).map(image => (image as HTMLImageElement).decode().catch(() => {}))),
+      new Promise(resolve => setTimeout(resolve, 4000)),
+    ]));
+    await page.screenshot({ path: "docs/qa/search-" + suffix + ".png", animations: "disabled" });
+    await page.getByRole("button", { name: "Close search" }).click();
   }
 });

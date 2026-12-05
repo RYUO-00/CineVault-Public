@@ -1,4 +1,4 @@
-const CACHE = "cinevault-shell-v2";
+const CACHE = "cinevault-shell-v3";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([OFFLINE, "/icons/icon-192.png"])));

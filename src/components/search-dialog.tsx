@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Bookmark, Check, Clock3, Search, X } from "lucide-react";
 import { categoryLabel, mediaCategories, mediaHref, mediaKey, parseCategory, yearOf, type MediaCategory, type Title } from "@/lib/media";
 import { updateTracking } from "@/app/title/actions";
+import { EmptyState } from "./empty-state";
 import { Artwork } from "./artwork";
 
 const recentKey = "cinevault:recent-searches";
@@ -96,7 +97,7 @@ export function SearchDialog({ open, setOpen, signedIn }: { open: boolean; setOp
       {notice && <p className="subtle-notice" role="status">{notice}</p>}
       <div className="search-results" aria-live="polite">
         {term.length < 2 ? recent.length ? <div className="recent-searches"><p>Recent searches</p>{recent.map(item => <button key={item} className="quiet-button" onClick={() => { setQuery(item); setSelected(0); input.current?.focus(); }}><Clock3 size={15} />{item}</button>)}</div> : <p className="muted">Enter at least two characters to search.</p> :
-          loading ? <p className="muted">Searching…</p> : current.error ? <p className="form-error">{current.error}</p> : !results.length ? <p className="muted">No titles match “{term}”. Try another spelling.</p> :
+          loading ? <p className="muted">Searching…</p> : current.error ? <p className="form-error">{current.error}</p> : !results.length ? <EmptyState kind="search" title={`No titles match “${term}”`} onDiscover={() => setOpen(false)} /> :
           results.map((result, index) => <div key={mediaKey(result)} className="archive-search-result">
             <Link id={"search-result-" + index} className={"search-result" + (selected === index ? " search-selected" : "")} href={mediaHref(result)} onClick={() => select(result, false)}>
               <Artwork path={result.poster} sizes="36px" /><span><strong>{result.title}</strong><small>{[categoryLabel(result.classification), yearOf(result.date), result.inLibrary && "In library"].filter(Boolean).join(" / ")}</small></span><ArrowUpRight size={15} aria-hidden />

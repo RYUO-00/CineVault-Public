@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { EmptyState } from "@/components/empty-state";
 import { FolderClosed } from "lucide-react";
 import { CollectionForm, CollectionNotice } from "@/components/collection-form";
 import { requireIdentity, type Collection } from "@/lib/private";
@@ -14,7 +15,7 @@ export default async function Collections({ searchParams }: { searchParams: Prom
     {data?.length ? <div className="collection-grid">{(data as Collection[]).map(item => <Link href={"/collections/" + item.id} key={item.id} className="collection-card panel">
       <div className="collection-cover">{item.cover_url.startsWith("https://") ? <Image src={item.cover_url} fill sizes="330px" alt="" unoptimized /> : <FolderClosed size={31} />}</div>
       <h2>{item.name}</h2>{item.description && <p>{item.description}</p>}</Link>)}</div> :
-      <div className="empty-state"><FolderClosed size={29} /><h2>No collections yet</h2><p>Create a collection, then add titles from your library or a title page.</p></div>}
+      <EmptyState kind="collections" />}
     <section className="panel content-section"><h2>New collection</h2><CollectionForm /></section>
   </div>;
 }

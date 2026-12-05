@@ -68,7 +68,7 @@ export function Tracking({ title, entry, collections, membership }: { title: Tit
     <details className="details-row"><summary>Personal notes {entry?.spoiler && <span className="muted">(contains spoilers)</span>}</summary>
       <form className="stacked-form" onSubmit={notes}><label>Notes<textarea name="notes" maxLength={6000} defaultValue={entry?.notes} /></label><label className="checkbox-label"><input type="checkbox" name="spoiler" defaultChecked={entry?.spoiler} />Contains spoilers</label><button className="secondary-button" disabled={pending}>Save notes</button></form>
     </details>
-    <details className="details-row"><summary>Collections</summary><div className="inline-form">
+    <details className="details-row tracking-collections"><summary>Collections</summary><div className="inline-form">
       {collections.length ? <><label>Collection<select value={selected} onChange={event => setSelected(event.target.value)}><option value="">Choose a collection</option>{collections.map(collection => <option key={collection.id} value={collection.id}>{collection.name}{membership.includes(collection.id) ? " (added)" : ""}</option>)}</select></label>
       <button className="secondary-button" disabled={!selected || pending} onClick={() => change({ action: "collection", collectionId: selected, add: !membership.includes(selected) }, "Collection updated.")}><Plus size={16} />{membership.includes(selected) ? "Remove" : "Add to collection"}</button></> : <Link className="text-link" href="/collections">Create a collection</Link>}
     </div></details>

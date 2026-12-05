@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Film, Sparkles, Star, Tv } from "lucide-react";
 import { Artwork } from "@/components/artwork";
 import { Poster } from "@/components/poster";
-import { featured } from "@/lib/curated";
-import { categoryOf, categoryLabel, isReleased, mediaCategories, mediaHref, mediaKey, today, yearOf, type Title } from "@/lib/media";
-import { getDetail, getSeason } from "@/lib/tmdb";
+import { Featured } from "@/components/featured";
+import { Shelf } from "@/components/shelf";
+import { curated, featured } from "@/lib/curated";
+import { categoryOf, categoryLabel, isReleased, mediaHref, mediaKey, today, type Title } from "@/lib/media";
+import { getDetail, getDiscovery, getSeason } from "@/lib/tmdb";
 import { identity } from "@/lib/supabase";
 import type { LibraryEntry, WatchEvent } from "@/lib/private";
 
@@ -15,30 +17,47 @@ export default async function Home() {
     {userId ? <>
       <header className="archive-intro"><h1>Your viewing archive</h1><Link className="text-link" href="/library">Open library <ArrowRight size={18} /></Link></header>
       <Suspense fallback={<p className="subtle-notice" role="status">Opening your archive…</p>}><PersonalIndex /></Suspense>
-    </> : <PublicIndex />}
-    <nav className="home-index" aria-label="Explore by media">
-      {mediaCategories.map(({ key, label }) => <Link key={key} href={"/browse/" + key}>{label}<ArrowUpRight size={20} /></Link>)}
-    </nav>
+    </> : <>
+      <Featured items={featured} signedIn={false} saved={[]} ratings={featured.map(item =>
+        <Suspense key={mediaKey(item)} fallback={null}><FeatureRating item={item} /></Suspense>)} />
+      <Suspense fallback={<p className="subtle-notice" role="status">Loading the catalog…</p>}><PublicShelves /></Suspense>
+    </>}
+    <section className="archive-index-section">
+      <h2>Find your next favorite</h2>
+      <nav className="home-categories" aria-label="Media destinations">
+        {homeCategories.map(({ category, Icon, label }) => <Link key={category} href={"/browse/" + category} data-category={category}>
+          <span className="category-art" aria-hidden="true">{curated.filter(title => categoryOf(title) === category).slice(0, 2).map(title =>
+            <Artwork key={mediaKey(title)} path={title.poster} sizes="110px" />)}</span>
+          <span className="category-name"><Icon size={22} />{label}</span><ArrowUpRight className="category-arrow" size={19} />
+        </Link>)}
+      </nav>
+    </section>
   </div>;
 }
 
-function PublicIndex() {
-  const feature = featured[0];
-  return <section className="archive-feature cinema-home-feature">
-    <div className="archive-feature-copy">
-      <h1>A place for everything you watch.</h1>
-      <p>Keep a library of films, TV series and anime. Track episodes, record rewatches and remember what you loved.</p>
-      <div className="action-row"><Link href="/account?mode=signup" className="primary-button">Start your library <ArrowRight size={17} /></Link><Link href="/discover" className="secondary-button">Browse the catalog</Link></div>
-    </div>
-    <figure className="archive-feature-art">
-      <picture>
-        <source media="(max-width: 720px)" srcSet={"/featured/" + feature.still + "-small.webp"} />
-        {/* Bundled film still with two pre-sized sources. */}
-        <img src={"/featured/" + feature.still + ".webp"} width={1280} height={720} fetchPriority="high" alt="" />
-      </picture>
-      <figcaption><Link href={mediaHref(feature)}>{feature.title} <span>{yearOf(feature.date)}</span><ArrowUpRight size={16} /></Link></figcaption>
-    </figure>
-  </section>;
+const homeCategories = [
+  { category: "movie", label: "Movies", heading: "Trending movies", type: "movie", mode: "trending", Icon: Film },
+  { category: "tv", label: "TV Series", heading: "Trending series", type: "tv", mode: "trending", Icon: Tv },
+  { category: "anime", label: "Anime", heading: "Anime", type: "tv", mode: "popular", Icon: Sparkles },
+] as const;
+
+async function FeatureRating({ item }: { item: Title }) {
+  const detail = await getDetail(item.type, item.id).catch(() => null);
+  return detail?.score == null ? null : <span aria-label={"TMDB rating " + detail.score.toFixed(1) + " out of 10"}><Star size={14} aria-hidden /> {detail.score.toFixed(1)}</span>;
+}
+
+async function PublicShelves() {
+  const shelves = await Promise.all(homeCategories.map(async ({ category, heading, type, mode }) => {
+    const result = await getDiscovery({ category, type, mode }).catch(() => null);
+    const live = result?.live && result.items.length > 0;
+    const items = live ? result.items : curated.filter(title => categoryOf(title) === category);
+    const description = live ? undefined : result ? "From the starter catalog" : "TMDB is unavailable. Showing the starter catalog.";
+    return { category, heading, items, description };
+  }));
+  return <div className="home-shelves">{shelves.map(({ category, heading, items, description }) =>
+    <Shelf key={category} title={heading} category={category} description={description} href={"/browse/" + category}>
+      {items.slice(0, 10).map(title => <Poster title={title} key={mediaKey(title)} />)}
+    </Shelf>)}</div>;
 }
 
 function TitleIndex({ heading, href, titles }: { heading: string; href: string; titles: Title[] }) {

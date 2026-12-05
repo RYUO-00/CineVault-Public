@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NotebookPen } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { requireIdentity, type WatchEvent } from "@/lib/private";
 import { Artwork } from "@/components/artwork";
 import { formatRuntime, mediaHref, today } from "@/lib/media";
@@ -34,7 +34,7 @@ export default async function Diary({ searchParams }: { searchParams: Promise<{ 
           </details>
         </div>
       </article>;
-    })}</div> : <div className="empty-state"><NotebookPen size={29} /><h2>No viewings recorded</h2><p>Mark a movie or an episode watched to add it to your diary.</p><Link href="/discover" className="primary-button">Find a title</Link></div>}
+    })}</div> : <EmptyState kind="diary" />}
     {(count || 0) > 25 && <nav className="pagination" aria-label="Diary pages">{number > 1 && <Link className="secondary-button" href={"/diary?page=" + (number - 1)}>Previous</Link>}<span>Page {number}</span>{number * 25 < (count || 0) && <Link className="secondary-button" href={"/diary?page=" + (number + 1)}>Next</Link>}</nav>}
   </div>;
 }
