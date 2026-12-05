@@ -19,10 +19,22 @@ type Raw = {
   production_countries?: { iso_3166_1: string }[];
   keywords?: { keywords?: { name: string }[]; results?: { name: string }[] };
   next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name: string } | null;
+  last_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name: string } | null;
 };
 type Results = { results: Raw[]; total_pages: number };
 export type Discover = { type?: MediaType; category?: MediaCategory; mode?: string; genre?: number; year?: number; language?: string; region?: string; country?: string; rating?: number; sort?: string; page?: number };
 export const liveCatalog = () => Boolean(process.env.TMDB_API_READ_ACCESS_TOKEN);
+export async function getWatchProviders(type: MediaType, id: number, region: string) {
+  if (!liveCatalog()) return null;
+  type Provider = { provider_name: string };
+  const { results } = await tmdb<{ results: Record<string, { link?: string; flatrate?: Provider[]; free?: Provider[]; ads?: Provider[] }> }>(
+    "/" + type + "/" + id + "/watch/providers", {}, 21600);
+  const data = results[region];
+  if (!data) return null;
+  const names = [...new Set([...(data.flatrate ?? []), ...(data.free ?? []), ...(data.ads ?? [])].map(item => item.provider_name))].slice(0, 6);
+  if (!names.length) return null;
+  return { names, link: data.link?.startsWith("https://www.themoviedb.org/") ? data.link : null, region };
+}
 export class CatalogError extends Error {}
 async function tmdb<T>(path: string, query: Record<string, string> = {}, lifetime = 3600, signal?: AbortSignal): Promise<T> {
   const token = process.env.TMDB_API_READ_ACCESS_TOKEN;
@@ -145,6 +157,7 @@ export const getDetail = cache(async (type: MediaType, id: number): Promise<Deta
         number: season.season_number, name: season.name, episodes: season.episode_count,
       })),
       nextEpisode: item.next_episode_to_air?.air_date ? { date: item.next_episode_to_air.air_date, season: item.next_episode_to_air.season_number, number: item.next_episode_to_air.episode_number, name: item.next_episode_to_air.name } : undefined,
+      lastEpisode: item.last_episode_to_air?.air_date ? { date: item.last_episode_to_air.air_date, season: item.last_episode_to_air.season_number, number: item.last_episode_to_air.episode_number, name: item.last_episode_to_air.name } : undefined,
       cast: (item.credits?.cast || []).slice(0, 16).map(person => ({ id: person.id, name: person.name, character: person.character || "", photo: person.profile_path || null })),
       director: (type === "movie" ? item.credits?.crew?.filter(person => person.job === "Director") : item.created_by)?.map(person => person.name) || [],
       companies: item.production_companies?.map(company => company.name) || [],

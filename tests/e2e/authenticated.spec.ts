@@ -157,6 +157,5 @@ test("watchlist removal and preference persistence", async ({ page }) => {
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Preferences saved.")).toBeVisible();
   await page.goto("/library");
-  await page.getByText("More filters", { exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveValue("list");
+  await expect(page.getByRole("link", { name: "Compact list", exact: true })).toHaveAttribute("aria-current", "page");
 });

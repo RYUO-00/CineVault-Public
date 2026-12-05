@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { identity } from "./supabase";
 import type { Status, Title } from "./media";
+import type { Mood } from "./stubs";
 
 export type LibraryEntry = {
   media: Title; media_type: Title["type"]; tmdb_id: number; status: Status | null; favorite: boolean;
@@ -11,6 +12,7 @@ export type LibraryEntry = {
 export type WatchEvent = {
   id: string; media: Title; media_type: Title["type"]; tmdb_id: number; season_number: number | null;
   episode_number: number | null; episode_name: string | null; watched_at: string; runtime: number | null; rewatch: boolean; notes: string;
+  companions?: string | null; venue?: string | null; mood?: Mood | null;
 };
 export type Collection = { id: string; name: string; description: string; cover_url: string; sort_order: string; created_at: string };
 export type Progress = { season_number: number; episode_number: number };

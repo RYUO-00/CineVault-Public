@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, ArrowUpRight, Film, Sparkles, Star, Tv } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Film, Popcorn, Sparkles, Star, Tv } from "lucide-react";
 import { Artwork } from "@/components/artwork";
 import { Poster } from "@/components/poster";
 import { Featured } from "@/components/featured";
 import { Shelf } from "@/components/shelf";
+import { HomeAirings, HomeUpNext } from "@/components/home-up-next";
+import { HomeShelvesLoading } from "@/components/route-skeleton";
 import { curated, featured } from "@/lib/curated";
 import { categoryOf, categoryLabel, isReleased, mediaHref, mediaKey, today, type Title } from "@/lib/media";
 import { getDetail, getDiscovery, getSeason } from "@/lib/tmdb";
@@ -16,11 +18,17 @@ export default async function Home() {
   return <div className="archive-home">
     {userId ? <>
       <header className="archive-intro"><h1>Your viewing archive</h1><Link className="text-link" href="/library">Open library <ArrowRight size={18} /></Link></header>
-      <Suspense fallback={<p className="subtle-notice" role="status">Opening your archive…</p>}><PersonalIndex /></Suspense>
+      <TonightCard />
+      <Suspense fallback={null}><HomeUpNext /></Suspense>
+      <Suspense fallback={null}><HomeAirings /></Suspense>
+      <Suspense fallback={<div className="loading-resume" aria-hidden="true" />}><PersonalIndex /></Suspense>
     </> : <>
+      <link rel="preload" as="image" media="(max-width: 700px)" href={"/featured/" + featured[0].still + "-small.webp"} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 701px)" href={"/featured/" + featured[0].still + ".webp"} fetchPriority="high" />
       <Featured items={featured} signedIn={false} saved={[]} ratings={featured.map(item =>
         <Suspense key={mediaKey(item)} fallback={null}><FeatureRating item={item} /></Suspense>)} />
-      <Suspense fallback={<p className="subtle-notice" role="status">Loading the catalog…</p>}><PublicShelves /></Suspense>
+      <Suspense fallback={<HomeShelvesLoading />}><PublicShelves /></Suspense>
+      <TonightCard />
     </>}
     <section className="archive-index-section">
       <h2>Find your next favorite</h2>
@@ -33,6 +41,11 @@ export default async function Home() {
       </nav>
     </section>
   </div>;
+}
+
+function TonightCard() {
+  return <section className="panel tonight-home"><div><Popcorn size={24} aria-hidden /><div><h2>Tonight</h2><p>Find something that fits the time and mood you have.</p></div></div>
+    <Link href="/tonight" className="primary-button">Pick something <ArrowUpRight size={16} aria-hidden /></Link></section>;
 }
 
 const homeCategories = [
@@ -72,8 +85,7 @@ async function PersonalIndex() {
   const { db, userId } = await identity();
   if (!db || !userId) return null;
   const owner = () => db.from("library").select("*").eq("user_id", userId);
-  const [watching, recent, upcoming, favorites, collections, recommendationSeed, completedSeries] = await Promise.all([
-    owner().eq("media_type", "tv").eq("status", "watching").order("last_watched_at", { ascending: false, nullsFirst: false }).limit(4),
+  const [recent, upcoming, favorites, collections, recommendationSeed, completedSeries] = await Promise.all([
     db.from("watch_events").select("media").eq("user_id", userId).order("watched_at", { ascending: false }).limit(24),
     owner().or("watchlisted.eq.true,and(watchlisted.is.null,status.eq.watchlist)").gte("release_date", today()).order("release_date").limit(5),
     owner().eq("favorite", true).order("created_at", { ascending: false }).limit(5),
@@ -81,21 +93,9 @@ async function PersonalIndex() {
     owner().eq("status", "completed").order("rating", { ascending: false, nullsFirst: false }).order("last_watched_at", { ascending: false, nullsFirst: false }).order("title").limit(1).maybeSingle(),
     owner().eq("media_type", "tv").eq("status", "completed").not("last_watched_at", "is", null).order("last_watched_at", { ascending: false }).limit(4),
   ]);
-  const ongoing = (watching.data || []) as LibraryEntry[];
   const viewed = [...new Map(((recent.data || []) as Pick<WatchEvent,"media">[]).map(event => [mediaKey(event.media), event.media])).values()].slice(0, 5);
   const seed = viewed[0] ?? (recommendationSeed.data as LibraryEntry | null)?.media;
-  const [nextEpisodes, recommendations, newEpisodes] = await Promise.all([Promise.all(ongoing.map(async entry => {
-    const result = await db.from("episode_progress").select("season_number,episode_number").eq("user_id", userId).eq("tmdb_id", entry.tmdb_id)
-      .gt("season_number", 0).order("season_number", { ascending: false }).order("episode_number", { ascending: false }).limit(1);
-    const latest = result.data?.[0];
-    if (!latest) return null;
-    const detail = await getDetail("tv", entry.tmdb_id).catch(() => null);
-    const season = detail?.seasons.find(item => item.number === latest.season_number);
-    const following = detail?.seasons.find(item => item.number > latest.season_number);
-    const nextSeason = season && latest.episode_number < season.episodes ? season.number : following?.number;
-    if (nextSeason === undefined) return null;
-    return (await getSeason(entry.tmdb_id, nextSeason).catch(() => [])).find(item => (nextSeason !== latest.season_number || item.number > latest.episode_number) && item.date && item.date <= today()) ?? null;
-  })), seed ? getDetail(seed.type, seed.id).then(detail => detail?.recommendations.filter(title => categoryOf(title) === categoryOf(seed)).slice(0, 5) || []).catch(() => []) : [],
+  const [recommendations, newEpisodes] = await Promise.all([seed ? getDetail(seed.type, seed.id).then(detail => detail?.recommendations.filter(title => categoryOf(title) === categoryOf(seed)).slice(0, 5) || []).catch(() => []) : [],
   Promise.all(((completedSeries.data || []) as LibraryEntry[]).map(async entry => {
     const previousDate = entry.last_watched_at?.slice(0, 10);
     if (!previousDate) return null;
@@ -115,20 +115,11 @@ async function PersonalIndex() {
   const returning = newEpisodes.filter(item => item !== null);
   const releaseQueue = (upcoming.data || []) as LibraryEntry[];
   return <>
-    {[watching, recent, upcoming, favorites, collections].some(result => result.error) && <p className="form-error">Some parts of your archive are temporarily unavailable.</p>}
-    {ongoing.length > 0 && <section className="archive-index-section">
-      <div className="section-heading"><h2>Continue watching</h2><Link className="text-link" href="/library?status=watching">Watching <ArrowRight size={16} /></Link></div>
-      <div className="resume-list">{ongoing.map(({ media, anime_override }, index) => {
-        const next = nextEpisodes[index];
-        return <Link href={mediaHref(media) + (next ? "?season=" + next.season + "#episodes" : "#episodes")} key={mediaKey(media)}>
-          <Artwork path={media.backdrop} kind="still" /><span><small>{categoryLabel(categoryOf(media, anime_override))}</small><strong>{media.title}</strong>{next && <small>After your latest log · S{next.season} E{next.number}</small>}</span><ArrowUpRight size={18} />
-        </Link>;
-      })}</div>
-    </section>}
+    {[recent, upcoming, favorites, collections].some(result => result.error) && <p className="form-error">Some parts of your archive are temporarily unavailable.</p>}
     {!!returning.length && <section className="archive-index-section">
       <h2>New episodes since you last watched</h2>
       <div className="resume-list">{returning.map(({ entry, next }) => <Link href={mediaHref(entry.media) + "?season=" + next.season + "#episodes"} key={mediaKey(entry.media)}>
-        <Artwork path={entry.media.backdrop} kind="still" /><span><small>{categoryLabel(categoryOf(entry.media, entry.anime_override))}</small><strong>{entry.media.title}</strong><small>S{next.season} E{next.number} · {next.name}</small></span><ArrowUpRight size={18} />
+        <Artwork path={entry.media.backdrop} kind="still" /><span><small>{categoryLabel(categoryOf(entry.media, entry.anime_override))}</small><strong>{entry.media.title}</strong><small>S{next.season} E{next.number}{entry.spoiler ? "" : " · " + next.name}</small></span><ArrowUpRight size={18} />
       </Link>)}</div>
     </section>}
     <TitleIndex heading="Recently watched" href="/diary" titles={viewed} />

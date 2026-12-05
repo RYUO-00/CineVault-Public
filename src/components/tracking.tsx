@@ -6,8 +6,11 @@ import { Bookmark, Check, Heart, Plus, RotateCcw, Star, Trash2 } from "lucide-re
 import { updateTracking, type TrackingAction } from "@/app/title/actions";
 import { statusLabels, statuses, type Status, type Title } from "@/lib/media";
 import type { Collection, LibraryEntry } from "@/lib/private";
+import { LogWatch } from "./log-watch";
 
-export function Tracking({ title, entry, collections, membership }: { title: Title; entry: LibraryEntry | null; collections: Collection[]; membership: string[] }) {
+type TrackingEntry = Pick<LibraryEntry,"status" | "watchlisted" | "favorite" | "rating" | "notes" | "spoiler" | "priority" | "anime_override">;
+
+export function Tracking({ title, entry, collections, membership }: { title: Pick<Title,"id" | "type" | "title">; entry: TrackingEntry | null; collections: Pick<Collection,"id" | "name">[]; membership: string[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [status, setStatus] = useState(entry?.status ?? null);
@@ -44,6 +47,7 @@ export function Tracking({ title, entry, collections, membership }: { title: Tit
   return <section className="panel content-section" id="tracking">
     <h2>Personal tracking</h2>
     <div className="action-row">
+      {title.type === "movie" && <LogWatch title={title} rewatch={status === "completed"} onSaved={() => setStatus("completed")} />}
       <button className="primary-button" disabled={pending} aria-pressed={saved} onClick={() => change({ action: "watchlist", saved: !saved }, saved ? "Removed from watchlist." : "Watchlist saved.", () => setSaved(!saved), () => setSaved(saved))}>
         {saved ? <Check size={17} /> : <Bookmark size={17} />}{saved ? "On watchlist" : "Add to watchlist"}
       </button>
@@ -77,6 +81,6 @@ export function Tracking({ title, entry, collections, membership }: { title: Tit
       change({ action: "classification", anime: select.value === "automatic" ? null : select.value === "true" }, "Archive category saved.", undefined, () => { select.value = entry?.anime_override == null ? "automatic" : String(entry.anime_override); });
     }}><option value="automatic">Automatic</option><option value="true">Anime</option><option value="false">{title.type === "movie" ? "Movies" : "TV Series"}</option></select></label></div></details>}
     {hasEntry && <details className="details-row"><summary>Remove from library</summary><p className="muted">Your viewing history is kept in the diary.</p><button className="quiet-button destructive" disabled={pending} onClick={() => change({ action: "remove" }, "Title removed from library.", () => { setStatus(null); setFavorite(false); setSaved(false); }, () => { setStatus(status); setFavorite(favorite); setSaved(saved); })}><Trash2 size={16} />Remove title</button></details>}
-    {message && <p role={message.error ? "alert" : "status"} className={message.error ? "form-error" : "form-success"}>{message.text}</p>}
+    {message && <p role={message.error ? "alert" : "status"} className={message.error ? "form-error tracking-toast" : "form-success"}>{message.text}</p>}
   </section>;
 }

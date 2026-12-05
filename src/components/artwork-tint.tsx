@@ -42,7 +42,7 @@ export function ArtworkTint({ path, local = false }: { path: string | null; loca
   const anchor = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const url = local ? path : imageOf(path, "w185");
-    const target = anchor.current?.closest<HTMLElement>(".archive-detail, .hero");
+    const target = anchor.current?.closest<HTMLElement>(".archive-detail, .hero, .ticket-stub");
     if (!url || !target) return;
     let active = true;
     const timer = window.setTimeout(() => {

@@ -8,10 +8,12 @@ import { Episodes } from "@/components/episodes";
 import { Tracking } from "@/components/tracking";
 import { Poster } from "@/components/poster";
 import { Shelf } from "@/components/shelf";
-import { categoryLabel, categoryOf, formatRuntime, genres, mediaHref, mediaKey, yearOf } from "@/lib/media";
+import { categoryLabel, categoryOf, formatRuntime, genres, mediaHref, mediaKey, yearOf, type Detail } from "@/lib/media";
 import { getDetail, getSeason, liveCatalog } from "@/lib/tmdb";
 import { identity } from "@/lib/supabase";
 import { titleState } from "@/lib/private";
+import { YourWatches } from "@/components/your-watches";
+import { Suspense } from "react";
 
 type Props = { params: Promise<{ type: string; id: string }>; searchParams: Promise<{ season?: string }> };
 async function route(params: Props["params"]) {
@@ -20,10 +22,35 @@ async function route(params: Props["params"]) {
   return { type, id: Number(raw) } as const;
 }
 
+async function EpisodeSection({ detail, state, season, signedIn }: {
+  detail: Detail; state: Awaited<ReturnType<typeof titleState>>; season?: string; signedIn: boolean;
+}) {
+  const watchedBySeason = new Map<number, number>();
+  for (const episode of state.progress) watchedBySeason.set(episode.season_number, (watchedBySeason.get(episode.season_number) || 0) + 1);
+  const number = detail.seasons.find(item => String(item.number) === season)?.number ??
+    detail.seasons.find(item => item.number > 0 && (watchedBySeason.get(item.number) || 0) < item.episodes)?.number ??
+    detail.seasons.find(item => item.number > 0)?.number ?? detail.seasons[0]?.number;
+  const episodes = number === undefined ? [] : await getSeason(detail.id, number).catch(() => null);
+  const href = mediaHref(detail);
+  const seen = state.progress.filter(item => item.season_number !== 0).length;
+  return <section className="content-section" id="episodes">
+    {state.entry?.status === "completed" && !state.progress.length && <p className="subtle-notice">This title is marked complete. Episode progress is unknown. Check off episodes here when you know what you watched.</p>}
+    {detail.nextEpisode && <p className="subtle-notice">Next scheduled episode · S{detail.nextEpisode.season} E{detail.nextEpisode.number} · <time dateTime={detail.nextEpisode.date}>{detail.nextEpisode.date}</time></p>}
+    <div className="section-heading"><div><h2>Episodes</h2>{detail.episodeCount > 0 && <p>{detail.seasons.filter(item => item.number > 0).length} seasons / {detail.episodeCount} episodes{signedIn ? " / " + seen + " watched" : ""}</p>}</div>
+      {detail.seasons.length > 0 && <Form action={href + "#episodes"} className="inline-form"><label>Season<select name="season" key={number} defaultValue={number}>{detail.seasons.map(item => <option key={item.number} value={item.number}>{item.name}{signedIn ? " · " + (watchedBySeason.get(item.number) || 0) + "/" + item.episodes + " watched" : ""}</option>)}</select></label><button className="secondary-button">Go</button></Form>}
+    </div>
+    {episodes === null ? <div className="panel"><p>Could not load this season.</p><a className="text-link" href={href + "?season=" + number + "#episodes"}>Try again</a></div> :
+      number !== undefined ? <Episodes key={number + ":" + !!state.entry?.spoiler} id={detail.id} title={detail.title} season={number} episodes={episodes} tracked={state.progress.filter(item => item.season_number === number).map(item => item.episode_number)} signedIn={signedIn} spoiler={!!state.entry?.spoiler} /> :
+        <p className="muted">Season metadata is currently unavailable.</p>}
+  </section>;
+}
+
 export async function generateMetadata({ params }: Props) {
   const { type, id } = await route(params);
   const detail = await getDetail(type, id).catch(() => null);
-  return { title: detail?.title ?? "Title details", description: detail?.overview || undefined };
+  const title = detail?.title ?? "Title details";
+  const description = detail?.overview || undefined;
+  return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
 }
 
 export default async function TitlePage({ params, searchParams }: Props) {
@@ -31,15 +58,8 @@ export default async function TitlePage({ params, searchParams }: Props) {
   const [{ season }, detail, { userId }, state] = await Promise.all([searchParams, getDetail(type, id), identity(), titleState(type, id)]);
   if (!detail) notFound();
   const category = categoryOf(detail, state.entry?.anime_override);
-  const watchedBySeason = new Map<number, number>();
-  for (const episode of state.progress) watchedBySeason.set(episode.season_number, (watchedBySeason.get(episode.season_number) || 0) + 1);
-  const seasonNumber = detail.seasons.find(item => String(item.number) === season)?.number ??
-    detail.seasons.find(item => item.number > 0 && (watchedBySeason.get(item.number) || 0) < item.episodes)?.number ??
-    detail.seasons.find(item => item.number > 0)?.number ?? detail.seasons[0]?.number;
-  const episodes = seasonNumber === undefined ? [] : await getSeason(id, seasonNumber).catch(() => null);
   const href = mediaHref(detail);
-  const seen = new Set(state.progress.filter(item => item.season_number !== 0).map(item => item.season_number + ":" + item.episode_number));
-  const availableCount = detail.episodeCount;
+  const entry = state.entry;
   return <div className={"page-stack archive-detail archive-detail-" + category}>
     <ArtworkTint path={detail.backdrop} />
     <section className="detail-hero">
@@ -65,18 +85,15 @@ export default async function TitlePage({ params, searchParams }: Props) {
         </div>
       </div>
     </section>
-    {userId ? <Tracking key={type + ":" + id} title={detail} entry={state.entry} collections={state.collections} membership={state.membership} /> :
+    {userId ? <Tracking key={type + ":" + id} title={{ id, type, title: detail.title }} entry={entry && {
+      status: entry.status, watchlisted: entry.watchlisted, favorite: entry.favorite, rating: entry.rating, notes: entry.notes,
+      spoiler: entry.spoiler, priority: entry.priority, anime_override: entry.anime_override,
+    }} collections={state.collections.map(({ id, name }) => ({ id, name }))} membership={state.membership} /> :
       <section className="panel content-section" id="tracking"><h2>Make it part of your library</h2><p>Sign in to track viewing, add a rating or save to your watchlist.</p><div><Link href={"/account?next=" + encodeURIComponent(href + "#tracking")} className="primary-button">Sign in to track</Link></div></section>}
-    {type === "tv" && <section className="content-section" id="episodes">
-      {state.entry?.status === "completed" && !state.progress.length && <p className="subtle-notice">This title is marked complete. Episode progress is unknown. Check off episodes here when you know what you watched.</p>}
-      {detail.nextEpisode && <p className="subtle-notice">Next scheduled episode · S{detail.nextEpisode.season} E{detail.nextEpisode.number} · <time dateTime={detail.nextEpisode.date}>{detail.nextEpisode.date}</time></p>}
-      <div className="section-heading"><div><h2>Episodes</h2>{availableCount > 0 && <p>{detail.seasons.filter(item => item.number > 0).length} seasons / {availableCount} episodes{userId ? " / " + seen.size + " watched" : ""}</p>}</div>
-        {detail.seasons.length > 0 && <Form action={href + "#episodes"} className="inline-form"><label>Season<select name="season" key={seasonNumber} defaultValue={seasonNumber}>{detail.seasons.map(item => <option key={item.number} value={item.number}>{item.name}{userId ? " · " + (watchedBySeason.get(item.number) || 0) + "/" + item.episodes + " watched" : ""}</option>)}</select></label><button className="secondary-button">Go</button></Form>}
-      </div>
-      {episodes === null ? <div className="panel"><p>Could not load this season.</p><a className="text-link" href={href + "?season=" + seasonNumber + "#episodes"}>Try again</a></div> :
-        seasonNumber !== undefined ? <Episodes key={seasonNumber} id={id} season={seasonNumber} episodes={episodes} tracked={state.progress.filter(item => item.season_number === seasonNumber).map(item => item.episode_number)} signedIn={!!userId} /> :
-          <p className="muted">Season metadata is currently unavailable.</p>}
-    </section>}
+    {type === "tv" && <Suspense fallback={<section id="episodes" className="content-section" aria-busy="true"><div className="skeleton-line" /><div className="panel skeleton-panel" /></section>}>
+      <EpisodeSection detail={detail} state={state} season={season} signedIn={!!userId} />
+    </Suspense>}
+    {userId && <Suspense fallback={null}><YourWatches type={type} id={id} /></Suspense>}
     {(detail.date || detail.director.length > 0 || detail.companies.length > 0) && <section className="detail-facts panel">
       <h2>Title information</h2>
       <dl>

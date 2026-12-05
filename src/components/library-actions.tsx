@@ -84,7 +84,7 @@ export function QuickActions({ title, watchlist, state, collections, poster }: {
       onClick={() => open("actions")}><Ellipsis size={19} /></button>
     {!poster && shown.rating !== null && <small className="card-rating" aria-label={"Personal rating " + shown.rating + " out of 10"}>★ {shown.rating}</small>}
     {shown.favorite && <Heart className="card-loved" size={12} fill="currentColor" aria-label="Favorite" />}
-    {message && <small className={message.error ? "card-error" : "sr-only"} role={message.error ? "alert" : "status"}>{message.text}</small>}
+    {message && <small className={message.error ? "card-error tracking-toast" : "sr-only"} role={message.error ? "alert" : "status"}>{message.text}</small>}
     <dialog ref={dialog} className="card-sheet" aria-label={(panel === "status" ? "Status for " : "Actions for ") + title.title}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className="card-sheet-content">

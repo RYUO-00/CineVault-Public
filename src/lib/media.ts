@@ -17,6 +17,7 @@ export type Detail = Title & {
   cast: { id: number; name: string; character: string; photo: string | null }[];
   director: string[]; companies: string[]; trailer: string | null;
   nextEpisode?: { date: string; season: number; number: number; name: string };
+  lastEpisode?: { date: string; season: number; number: number; name: string };
   recommendations: Title[]; related: Title[];
 };
 export const genres: Record<number, string> = {

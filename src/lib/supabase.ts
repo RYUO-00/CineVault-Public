@@ -15,6 +15,7 @@ export async function database() {
   });
 }
 export const identity = cache(async () => {
+  if (!(await cookies()).getAll().some(cookie => cookie.name.startsWith("sb-"))) return { db: null, userId: null, email: null };
   const db = await database();
   if (!db) return { db: null, userId: null, email: null };
   const { data } = await db.auth.getClaims();

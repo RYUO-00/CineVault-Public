@@ -54,15 +54,21 @@ export function SearchDialog({ open, setOpen, signedIn }: { open: boolean; setOp
   }, [open, term, searchKey]);
 
   function change(title: SearchResult, watch: boolean) {
+    if (pending) return;
     setNotice("");
+    const restore = (next: SearchResult) => setCurrent(previous => previous.key === searchKey
+      ? { ...previous, items: previous.items.map(item => mediaKey(item) === mediaKey(title) ? next : item) } : previous);
+    restore({ ...title, inLibrary: true, watched: watch || title.watched, saved: watch ? title.saved : !title.saved });
     start(async () => {
       try {
         const result = await updateTracking(title, watch ? { action: "watch", event: crypto.randomUUID() } : { action: "watchlist", saved: !title.saved });
-        if (result.error) { setNotice(result.error); return; }
-        setCurrent(previous => previous.key === searchKey ? { ...previous, items: previous.items.map(item => mediaKey(item) === mediaKey(title) ? { ...item, inLibrary: true, watched: watch || item.watched, saved: watch ? item.saved : !item.saved } : item) } : previous);
+        if (result.error) throw Error(result.error);
         setNotice(watch ? "Viewing recorded." : title.saved ? "Removed from watchlist." : "Added to watchlist.");
         router.refresh();
-      } catch { setNotice("Could not save the change."); }
+      } catch (error) {
+        restore(title);
+        setNotice(error instanceof Error ? error.message : "Could not save the change.");
+      }
     });
   }
 

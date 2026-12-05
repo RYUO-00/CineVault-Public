@@ -33,14 +33,14 @@ export async function GET(request: Request) {
         }
         if (format === "json") send('],"diary":[');
         if (format === "json" || data === "diary") {
-          if (format === "csv") send(csv([["title","type","tmdb_id","watched_at","season","episode","episode_name","runtime","rewatch","notes"]]) + "\r\n");
+          if (format === "csv") send(csv([["title","type","tmdb_id","watched_at","season","episode","episode_name","runtime","rewatch","notes","companions","venue","mood"]]) + "\r\n");
           for (let offset = 0; !request.signal.aborted; offset += size) {
-            const { data: rows, error } = await db.from("watch_events").select("id,media,media_type,tmdb_id,watched_at,season_number,episode_number,episode_name,runtime,rewatch,notes")
+            const { data: rows, error } = await db.from("watch_events").select("id,media,media_type,tmdb_id,watched_at,season_number,episode_number,episode_name,runtime,rewatch,notes,companions,venue,mood")
               .eq("user_id", userId).order("watched_at", { ascending: false }).order("id").range(offset, offset + size - 1);
             if (error) throw new Error("Could not export diary.");
             if (!rows?.length) break;
             if (format === "json") send((offset ? "," : "") + rows.map(row => JSON.stringify(row)).join(","));
-            else send(csv(rows.map(row => [row.media.title,row.media_type,row.tmdb_id,row.watched_at,row.season_number,row.episode_number,row.episode_name,row.runtime,row.rewatch,row.notes])) + "\r\n");
+            else send(csv(rows.map(row => [row.media.title,row.media_type,row.tmdb_id,row.watched_at,row.season_number,row.episode_number,row.episode_name,row.runtime,row.rewatch,row.notes,row.companions,row.venue,row.mood])) + "\r\n");
             if (rows.length < size) break;
           }
         }

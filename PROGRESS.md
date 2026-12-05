@@ -1,5 +1,22 @@
 # Project status
 
+## Ticket Stubs and Tonight
+
+- Ticket Stubs and Tonight were reviewed on `feature/stubs-and-tonight`. Supabase recorded the production ticket migration as `20261205114135` before the app release. Existing diary and library row checksums matched before and after the migration.
+- Ticket details save atomically with the viewing and optional library rating. The diary retains editing and removal, filters by type, mood and rewatch, and exports the three new fields. Ticket-image endpoints require the owner's session. The PNG omits companions and venue, and includes notes only when selected.
+- The Tonight picker ranks watchlist and on-hold items first. It looks up subscription, free and ad-supported providers for the account's region and labels availability from TMDB and JustWatch. The signed-in Home's airing strip considers the 24 most recently added eligible series. Continue watching shows up to six tracked series and keeps its episode titles hidden when the spoiler setting is enabled.
+- See the [before and after browser captures](docs/qa/stubs-tonight/README.md).
+- Lint, TypeScript, 15 unit tests and an optimized build passed. All SQL migrations and both rollback-only SQL suites passed on an isolated PostgreSQL 18 database. The browser checks used that database through local PostgREST with disposable auth fixtures. They covered ticket printing, both PNG dimensions, the note opt-in, anonymous image protection, Continue Watching, spoiler reveal, Tonight ranking and rerolls, the offline shell, and the title Open Graph PNG.
+- The public browser regressions and library rollback test passed. In the authenticated reruns, watchlist, diary, episodes, account isolation, classification and library search passed. The optimized run created a collection and added a title, then TMDB returned a matching failure at the legacy import step. A separate browser session confirmed that watchlist removal and the compact layout preference persisted after the legacy test timed out. The entire legacy suite remains unverified in a single run.
+- The quiet mobile Lighthouse rerun used an optimized local build. Performance scored 67 on Home, 54 on the movie title and 69 on the series title. All three scored 100 for automated accessibility and recorded zero CLS. The 90 performance target remains open. A full manual WCAG audit was outside this verification.
+
+### Applying the migration when ready
+
+1. In the Supabase dashboard, open the intended project and confirm the project reference. Use a development project for the first application.
+2. Open **SQL Editor → New query** and run the complete [ticket stub migration](supabase/migrations/20261205125500_ticket_stubs.sql) once. The migration adds nullable columns and the authenticated `log_ticket` function. Its existing table policies apply to the new columns.
+3. Confirm the three columns in **Table Editor → watch_events** and confirm that RLS is enabled. On a disposable development database, run [the ticket SQL test](supabase/tests/ticket_stubs.sql) as the database administrator. It rolls back its fixtures. Verify a real sign-in on a development app, log a watch, and confirm that account can export its stub.
+4. Production already has this migration under its Supabase-recorded version `20261205114135`. For future CLI pushes, reconcile the remote migration history with the repository filenames before pushing schema changes.
+
 ## Cozy Cinema release
 
 - The redesign was reviewed locally before the production release. The home uses live TMDB shelves and a labelled starter catalog fallback, with a bundled lead image for the featured carousel.
