@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://cinevault-three-delta.vercel.app/">Open CineVault</a> ·
-  <a href="https://github.com/RYUO-00/CineVault/releases">Releases</a> ·
+  <a href="https://github.com/RYUO-00/CineVault-Public/releases">Releases</a> ·
   <a href="docs/qa/stubs-tonight/README.md">Screenshot gallery</a>
 </p>
 
